@@ -194,7 +194,7 @@ function render(){
   const start=range?end-range*DAY:-Infinity;
   const R=recs.filter(x=>x.t>start);
   const tot=R.reduce((a,x)=>a+x.ms,0),streams=R.filter(x=>x.ms>=3e4).length;
-  const by=k=>{const m=new Map();for(const x of R){const key=k=='track'?x.track+'\u0000'+x.artist:k=='album'?x.album+'\u0000'+x.artist:x.artist;const v=m.get(key)||{ms:0,n:0};v.ms+=x.ms;v.n++;m.set(key,v)}return[...m].sort((a,b)=>b[1].ms-a[1].ms)};
+  const by=k=>{const m=new Map();for(const x of R){const key=k=='track'?x.track+'\u0000'+x.artist:k=='album'?x.album+'\u0000'+x.artist:x.artist;const v=m.get(key)||{ms:0,n:0};v.ms+=x.ms;if(x.ms>=3e4)v.n++;m.set(key,v)}return[...m].sort((a,b)=>b[1].n-a[1].n||b[1].ms-a[1].ms)};
   const arts=by('artist'),tracks=by('track');
   const days=new Set(R.map(x=>dkey(x.t)));
   const spanDays=range||Math.ceil((end-Math.min(...R.map(x=>x.t)))/DAY)+1;
@@ -204,8 +204,9 @@ function render(){
   const big=[[fmt(tot/6e4),'minutes listened'],[fmt(streams),'streams over 30s'],[fmt(arts.length),'artists'],[fmt(tracks.length),'different tracks'],[Math.round(R.filter(x=>x.skip).length/Math.max(R.length,1)*100)+'%','skip rate']];
   $('nums').innerHTML=big.map(([v,l])=>`<div><div class="big">${v}</div><div class="lbl">${l}</div></div>`).join('');
   // list
-  const L=(kind=='artist'?arts:by(kind)).slice(0,10),mx=L[0]?L[0][1].ms:1;
-  $('list').innerHTML=L.map(([k,v],i)=>{const [a,b]=k.split('\u0000');return`<li><span class="rk">${i+1}</span><div style="min-width:0"><div class="nm">${esc(a)}</div>${b?`<div class="sub">${esc(b)}</div>`:`<div class="sub">${fmt(v.n)} plays</div>`}</div><span class="val">${fmt(hrs(v.ms))} h</span><div class="bar"><span style="width:${(v.ms/mx*100).toFixed(1)}%"></span></div></li>`}).join('')||'<li>No listening in this range.</li>';
+  const L=(kind=='artist'?arts:by(kind)).slice(0,10),mx=L[0]?L[0][1].n||1:1;
+  const hh=ms=>{const h=hrs(ms);return h<1?Math.round(ms/6e4)+' min':(h<10?h.toFixed(1):fmt(h))+' h'};
+  $('list').innerHTML=L.map(([k,v],i)=>{const [a,b]=k.split('\u0000');return`<li><span class="rk">${i+1}</span><div style="min-width:0"><div class="nm">${esc(a)}</div><div class="sub">${b?esc(b)+' · ':''}${hh(v.ms)}</div></div><span class="val">${fmt(v.n)} ${v.n==1?'play':'plays'}</span><div class="bar"><span style="width:${(v.n/mx*100).toFixed(1)}%"></span></div></li>`}).join('')||'<li>No listening in this range.</li>';
   // clock
   const H=Array(24).fill(0);R.forEach(x=>H[new Date(x.t).getHours()]+=x.ms);const hm=Math.max(...H,1),pk=H.indexOf(hm);
   $('clock').innerHTML=H.map((v,i)=>`<div class="${i==pk?'pk':''}" style="height:${(v/hm*100).toFixed(1)}%" title="${i}:00 · ${fmt(hrs(v))} h"></div>`).join('');
@@ -260,8 +261,8 @@ async function load(files){
   if(!all.length){src.className='err';src.textContent='No plays found in those files. Use the StreamingHistory or Streaming_History_Audio files.';return}
   recs=all.sort((a,b)=>a.t-b.t);sample=false;src.className='note';
   src.innerHTML=`Showing your data: ${all.length.toLocaleString()} plays from ${files.length} file${files.length>1?'s':''}. <a href="#" id="reset">Back to sample</a>`;
-  $('reset').onclick=e=>{e.preventDefault();recs=makeSample();src.textContent='Showing sample listening data with made-up artists.';render()};
-  render();
+  $('reset').onclick=e=>{e.preventDefault();recs=makeSample();sample=true;src.textContent='Showing sample listening data with made-up artists.';render();if(window.statiksLive)window.statiksLive()};
+  render();if(window.statiksLive)window.statiksLive();
 }
 $('file').addEventListener('change',e=>load([...e.target.files]));
 const dz=$('drop');
@@ -327,22 +328,36 @@ async function loadLive(){
   const term=range==28?'short_term':range==182?'medium_term':'long_term';
   const tlabel={short_term:'last 4 weeks',medium_term:'last 6 months',long_term:'last year'}[term];
   lb.innerHTML='<p class="note">Loading your Spotify stats…</p>';
+  const mmss=ms=>Math.floor(ms/6e4)+':'+String(Math.floor(ms/1e3)%60).padStart(2,'0');
   try{
-    const [me,ta,tt,rp,np]=await Promise.all([api('me'),api('me/top/artists?limit=24&time_range='+term),api('me/top/tracks?limit=20&time_range='+term),api('me/player/recently-played?limit=20'),api('me/player/currently-playing').catch(()=>null)]);
-    const g=new Map();(ta.items||[]).forEach((a,i)=>(a.genres||[]).forEach(x=>g.set(x,(g.get(x)||0)+(24-i))));
+    const [me,ta,tt,rp,np]=await Promise.all([api('me'),api('me/top/artists?limit=24&time_range='+term),api('me/top/tracks?limit=20&time_range='+term),api('me/player/recently-played?limit=50'),api('me/player/currently-playing').catch(()=>null)]);
+    // play counts: exact from loaded history files (same time range), else from the last 50 plays
+    const norm=s=>String(s||'').toLowerCase().trim();
+    const fileT=new Map(),fileA=new Map();
+    if(!sample&&recs.length){const end=recs[recs.length-1].t,st=range?end-range*DAY:-Infinity;
+      for(const x of recs)if(x.t>st&&x.ms>=3e4){const tk=norm(x.track)+'|'+norm(x.artist);fileT.set(tk,(fileT.get(tk)||0)+1);fileA.set(norm(x.artist),(fileA.get(norm(x.artist))||0)+1)}}
+    const recT=new Map();(rp.items||[]).forEach(x=>recT.set(x.track.id,(recT.get(x.track.id)||0)+1));
+    const pl=n=>`${fmt(n)} ${n==1?'play':'plays'}`;
+    const tPlays=t=>{const f=fileT.get(norm(t.name)+'|'+norm(t.artists&&t.artists[0]&&t.artists[0].name));if(f)return pl(f);const r=recT.get(t.id);return r?`${r}× in last 50`:mmss(t.duration_ms)};
+    const recentMin=Math.round((rp.items||[]).reduce((a,x)=>a+x.track.duration_ms,0)/6e4);
+    const recentList=[...new Map((rp.items||[]).map(x=>[x.track.id,x])).values()].slice(0,20);
+    const g=new Map();
+    (ta.items||[]).forEach((a,i)=>(a.genres||[]).forEach(x=>g.set(x,(g.get(x)||0)+(24-i))));
     const G=[...g].sort((a,b)=>b[1]-a[1]).slice(0,8),gm=G[0]?G[0][1]:1;
     const track=(t,i,extra)=>`<li><span class="rk">${i+1}</span><img src="${img(t.album&&t.album.images,2)}" alt=""><div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="sub">${esc((t.artists||[]).map(a=>a.name).join(', '))}</div></div><span class="val note">${extra}</span></li>`;
     const ago=ts=>{const m=Math.round((Date.now()-Date.parse(ts))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
-    const mmss=ms=>Math.floor(ms/6e4)+':'+String(Math.floor(ms/1e3)%60).padStart(2,'0');
     lb.innerHTML=`
       <div class="me" style="margin-bottom:18px">${me.images&&me.images.length?`<img src="${img(me.images,0)}" alt="">`:''}<div><b>${esc(me.display_name||me.id)}</b><div class="note">Top lists for the ${tlabel} · change with the buttons at the top</div></div></div>
       ${np&&np.item?`<div class="np"><img src="${img(np.item.album&&np.item.album.images,2)}" alt=""><div style="min-width:0"><div class="note">${np.is_playing?'Playing now':'Paused'}</div><div class="nm">${esc(np.item.name)}</div><div class="sub">${esc((np.item.artists||[]).map(a=>a.name).join(', '))}</div></div></div>`:''}
       <h2>Top artists</h2>
-      <div class="agrid">${(ta.items||[]).slice(0,12).map((a,i)=>`<figure><img src="${img(a.images)}" alt="" loading="lazy"><figcaption><span>${i+1}</span>${esc(a.name)}</figcaption></figure>`).join('')||'<p class="note">Not enough listening yet.</p>'}</div>
+      <div class="agrid">${(ta.items||[]).slice(0,12).map((a,i)=>`<figure><img src="${img(a.images)}" alt="" loading="lazy"><figcaption><span>${i+1}</span>${esc(a.name)}</figcaption>${fileA.get(norm(a.name))?`<div class="note" style="text-align:center">${pl(fileA.get(norm(a.name)))}</div>`:''}</figure>`).join('')||'<p class="note">Not enough listening yet.</p>'}</div>
       <div class="cols">
-        <div><h2>Top tracks</h2><ol class="list tl">${(tt.items||[]).map((t,i)=>track(t,i,mmss(t.duration_ms))).join('')}</ol></div>
+        <div><h2>Top tracks</h2><ol class="list tl">${(tt.items||[]).map((t,i)=>track(t,i,tPlays(t))).join('')}</ol>
+          <p class="note">${fileT.size?'Play counts come from your loaded history files.':'Spotify doesn’t share total play counts. Drop your history files below to see exact plays here.'}</p></div>
         <div>${G.length?`<h2>Top genres</h2><div class="gen">${G.map(([n,v])=>`<div><span class="sub" style="color:var(--ink)">${esc(n)}</span><i style="width:${(v/gm*100).toFixed(0)}%"></i></div>`).join('')}</div>`:''}
-          <h2 style="margin-top:28px">Recently played</h2><ol class="list tl">${(rp.items||[]).map((x,i)=>track(x.track,i,ago(x.played_at))).join('')}</ol></div>
+          <h2 style="margin-top:28px">Recently played</h2>
+          <p class="note" style="margin-top:-8px">Last ${(rp.items||[]).length} plays · ${recT.size} different songs · about ${recentMin} min</p>
+          <ol class="list tl">${recentList.map((x,i)=>track(x.track,i,(recT.get(x.track.id)>1?recT.get(x.track.id)+'× · ':'')+ago(x.played_at))).join('')}</ol></div>
       </div>`;
   }catch(e){lerr(e.message)}
 }
