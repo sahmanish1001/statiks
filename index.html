@@ -311,13 +311,15 @@ function drawCtl(){
   if(ls.get('rt')||ls.get('at')){lc.innerHTML='<button class="btn ghost" id="lout">Disconnect</button>';$('lout').onclick=logout;return}
   if(!clientId()){
     lc.innerHTML='';
-    lb.innerHTML=`<p>One-time setup: paste the <b>Client ID</b> from your Spotify developer app. Use this exact Redirect URI in the app: <code>${esc(REDIRECT)}</code></p>
+    lb.innerHTML=`<p>One-time setup: paste the <b>Client ID</b> from your Spotify developer app (Dashboard → your app → Settings → Basic Information. Not the Client secret). Use this exact Redirect URI in the app: <code>${esc(REDIRECT)}</code></p>
       <form id="cidf" class="ctl"><input class="inp" id="cid" placeholder="Client ID" autocomplete="off" spellcheck="false" required><button class="btn">Save</button></form>`;
     $('cidf').addEventListener('submit',e=>{e.preventDefault();const v=$('cid').value.trim();if(/^[a-f0-9]{32}$/i.test(v)){ls.set('cid',v);drawCtl()}else $('cid').setCustomValidity('A Client ID is 32 letters and numbers'),$('cid').reportValidity()});
     $('cid').addEventListener('input',e=>e.target.setCustomValidity(''));
     return;
   }
-  lc.innerHTML='<button class="btn" id="lin">Connect Spotify</button>';$('lin').onclick=login;
+  lc.innerHTML='<div class="ctl"><button class="btn ghost" id="lcid">Change Client ID</button><button class="btn" id="lin">Connect Spotify</button></div>';$('lin').onclick=login;
+  $('lcid').onclick=()=>{ls.set('cid',null);drawCtl()};
+  lb.innerHTML=`<p class="note">Saved Client ID ends in <b>…${esc(clientId().slice(-4))}</b>. Click Connect Spotify to log in. If Spotify says "client_id: Invalid", click Change Client ID and paste the Client ID (not the Client secret).</p>`;
 }
 const img=(a,i=-1)=>{const im=a&&a.length?(i<0?a[a.length>1?1:0]:a[0]):null;return im?esc(im.url):''};
 async function loadLive(){
