@@ -73,6 +73,25 @@ svg text{font:13px "Inter Tight",sans-serif;fill:var(--mute)}
 .drop p{margin:0;max-width:70ch}
 .note{font-size:14px;color:var(--mute)}
 .err{color:var(--red);font-weight:600}
+.live{background:var(--panel);border-radius:14px;padding:clamp(16px,2.4vw,28px)}
+.lhead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.lhead h2{margin:0}
+.me{display:flex;gap:12px;align-items:center}
+.me img,.np img{border-radius:50%;width:44px;height:44px;object-fit:cover}
+.np{display:flex;gap:14px;align-items:center;background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:20px;border-left:5px solid var(--red)}
+.np img{border-radius:8px;width:56px;height:56px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px;margin-bottom:26px}
+.agrid figure{margin:0}
+.agrid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;background:var(--c0);display:block}
+.agrid figcaption{font-weight:600;font-size:15px;margin-top:8px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agrid figcaption span{color:var(--red);font-family:Unbounded,sans-serif;margin-right:6px}
+.tl li{grid-template-columns:2.2em 44px minmax(0,1fr) max-content}
+.tl img{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--c0)}
+.gen div{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.gen i{display:block;height:10px;border-radius:5px;background:var(--plum)}
+.gen div:first-child i{background:var(--red)}
+.inp{font:16px "Inter Tight",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(100%,24em)}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
 code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 </style>
 </head>
@@ -93,6 +112,11 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;ov
     <div class="fig" id="heat"></div>
     <div class="legend">Less <i style="background:var(--c0)"></i><i style="background:color-mix(in srgb,var(--red) 30%,var(--c0))"></i><i style="background:color-mix(in srgb,var(--red) 60%,var(--c0))"></i><i style="background:var(--red)"></i> More</div>
   </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap live" id="live">
+  <div class="lhead"><h2>Live from Spotify</h2><div id="lctl"></div></div>
+  <div id="lbody"><p class="note">Connect your Spotify account to see your real top artists, top tracks, genres and what you've played recently. Your login stays in this browser.</p></div>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="wrap cols">
@@ -226,7 +250,7 @@ function drawHeat(end,start){
 const ro=new ResizeObserver(()=>drawHeat());ro.observe(hs);
 
 function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b);render()})}
-seg('range',b=>range=+b.dataset.r);
+seg('range',b=>{range=+b.dataset.r;if(window.statiksLive)window.statiksLive()});
 seg('kind',b=>kind=b.dataset.k);
 
 async function load(files){
@@ -246,6 +270,91 @@ const dz=$('drop');
 dz.addEventListener('drop',e=>load([...e.dataTransfer.files]));
 
 recs=makeSample();render();
+
+// ---------- Live Spotify (Authorization Code + PKCE, no server needed) ----------
+const CLIENT_ID_DEFAULT='';
+const SCOPES='user-top-read user-read-recently-played user-read-currently-playing';
+const REDIRECT=location.origin+location.pathname;
+const ls={get:k=>{try{return localStorage.getItem('statiks_'+k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem('statiks_'+k):localStorage.setItem('statiks_'+k,v)}catch(e){}}};
+const clientId=()=>CLIENT_ID_DEFAULT||ls.get('cid')||'';
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const lc=$('lctl'),lb=$('lbody');
+const lerr=m=>{lb.innerHTML=`<p class="err">${esc(m)}</p>`};
+
+async function login(){
+  const cid=clientId();if(!cid)return;
+  const v=b64u(crypto.getRandomValues(new Uint8Array(48)));
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  ls.set('ver',v);
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:cid,response_type:'code',redirect_uri:REDIRECT,code_challenge_method:'S256',code_challenge:ch,scope:SCOPES});
+}
+async function token(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId(),...body})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.error||'Login failed');
+  ls.set('at',j.access_token);ls.set('exp',Date.now()+(j.expires_in-60)*1e3);if(j.refresh_token)ls.set('rt',j.refresh_token);
+}
+async function access(){
+  if(ls.get('at')&&Date.now()<+ls.get('exp'))return ls.get('at');
+  if(ls.get('rt')){try{await token({grant_type:'refresh_token',refresh_token:ls.get('rt')});return ls.get('at')}catch(e){logout()}}
+  return null;
+}
+function logout(){['at','rt','exp','ver'].forEach(k=>ls.set(k,null));drawCtl();lb.innerHTML='<p class="note">Disconnected.</p>'}
+async function api(path){
+  const t=await access();if(!t)throw new Error('Not connected');
+  const r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+t}});
+  if(r.status==204)return null;
+  if(r.status==403)throw new Error('Spotify refused access. In your Spotify app dashboard, add your Spotify email under User Management.');
+  if(!r.ok)throw new Error('Spotify error '+r.status);
+  return r.json();
+}
+function drawCtl(){
+  if(ls.get('rt')||ls.get('at')){lc.innerHTML='<button class="btn ghost" id="lout">Disconnect</button>';$('lout').onclick=logout;return}
+  if(!clientId()){
+    lc.innerHTML='';
+    lb.innerHTML=`<p>One-time setup: paste the <b>Client ID</b> from your Spotify developer app. Use this exact Redirect URI in the app: <code>${esc(REDIRECT)}</code></p>
+      <form id="cidf" class="ctl"><input class="inp" id="cid" placeholder="Client ID" autocomplete="off" spellcheck="false" required><button class="btn">Save</button></form>`;
+    $('cidf').addEventListener('submit',e=>{e.preventDefault();const v=$('cid').value.trim();if(/^[a-f0-9]{32}$/i.test(v)){ls.set('cid',v);drawCtl()}else $('cid').setCustomValidity('A Client ID is 32 letters and numbers'),$('cid').reportValidity()});
+    $('cid').addEventListener('input',e=>e.target.setCustomValidity(''));
+    return;
+  }
+  lc.innerHTML='<button class="btn" id="lin">Connect Spotify</button>';$('lin').onclick=login;
+}
+const img=(a,i=-1)=>{const im=a&&a.length?(i<0?a[a.length>1?1:0]:a[0]):null;return im?esc(im.url):''};
+async function loadLive(){
+  if(!(await access()))return;
+  const term=range==28?'short_term':range==182?'medium_term':'long_term';
+  const tlabel={short_term:'last 4 weeks',medium_term:'last 6 months',long_term:'last year'}[term];
+  lb.innerHTML='<p class="note">Loading your Spotify stats…</p>';
+  try{
+    const [me,ta,tt,rp,np]=await Promise.all([api('me'),api('me/top/artists?limit=24&time_range='+term),api('me/top/tracks?limit=20&time_range='+term),api('me/player/recently-played?limit=20'),api('me/player/currently-playing').catch(()=>null)]);
+    const g=new Map();(ta.items||[]).forEach((a,i)=>(a.genres||[]).forEach(x=>g.set(x,(g.get(x)||0)+(24-i))));
+    const G=[...g].sort((a,b)=>b[1]-a[1]).slice(0,8),gm=G[0]?G[0][1]:1;
+    const track=(t,i,extra)=>`<li><span class="rk">${i+1}</span><img src="${img(t.album&&t.album.images,2)}" alt=""><div style="min-width:0"><div class="nm">${esc(t.name)}</div><div class="sub">${esc((t.artists||[]).map(a=>a.name).join(', '))}</div></div><span class="val note">${extra}</span></li>`;
+    const ago=ts=>{const m=Math.round((Date.now()-Date.parse(ts))/6e4);return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+    const mmss=ms=>Math.floor(ms/6e4)+':'+String(Math.floor(ms/1e3)%60).padStart(2,'0');
+    lb.innerHTML=`
+      <div class="me" style="margin-bottom:18px">${me.images&&me.images.length?`<img src="${img(me.images,0)}" alt="">`:''}<div><b>${esc(me.display_name||me.id)}</b><div class="note">Top lists for the ${tlabel} · change with the buttons at the top</div></div></div>
+      ${np&&np.item?`<div class="np"><img src="${img(np.item.album&&np.item.album.images,2)}" alt=""><div style="min-width:0"><div class="note">${np.is_playing?'Playing now':'Paused'}</div><div class="nm">${esc(np.item.name)}</div><div class="sub">${esc((np.item.artists||[]).map(a=>a.name).join(', '))}</div></div></div>`:''}
+      <h2>Top artists</h2>
+      <div class="agrid">${(ta.items||[]).slice(0,12).map((a,i)=>`<figure><img src="${img(a.images)}" alt="" loading="lazy"><figcaption><span>${i+1}</span>${esc(a.name)}</figcaption></figure>`).join('')||'<p class="note">Not enough listening yet.</p>'}</div>
+      <div class="cols">
+        <div><h2>Top tracks</h2><ol class="list tl">${(tt.items||[]).map((t,i)=>track(t,i,mmss(t.duration_ms))).join('')}</ol></div>
+        <div>${G.length?`<h2>Top genres</h2><div class="gen">${G.map(([n,v])=>`<div><span class="sub" style="color:var(--ink)">${esc(n)}</span><i style="width:${(v/gm*100).toFixed(0)}%"></i></div>`).join('')}</div>`:''}
+          <h2 style="margin-top:28px">Recently played</h2><ol class="list tl">${(rp.items||[]).map((x,i)=>track(x.track,i,ago(x.played_at))).join('')}</ol></div>
+      </div>`;
+  }catch(e){lerr(e.message)}
+}
+window.statiksLive=loadLive;
+(async()=>{
+  const q=new URLSearchParams(location.search);
+  if(q.get('error')){history.replaceState(null,'',REDIRECT);drawCtl();lerr('Spotify login was cancelled.');return}
+  if(q.get('code')){
+    history.replaceState(null,'',REDIRECT);
+    try{await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,code_verifier:ls.get('ver')||''})}
+    catch(e){drawCtl();lerr(e.message);return}
+  }
+  drawCtl();loadLive();
+})();
 addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(render,150)});
 }
 </script>
