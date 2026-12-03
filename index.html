@@ -299,9 +299,13 @@ function fileModel(){
 }
 
 function liveModel(d){
+  const LG=playLog(),st=range?Date.now()-range*DAY:-Infinity,inR=LG.filter(p=>p.t>st);
+  const cT=new Map(),cA=new Map();let lms=0;
+  inR.forEach(p=>{cT.set(p.id,(cT.get(p.id)||0)+1);const a=norm(p.a.split(', ')[0]);cA.set(a,(cA.get(a)||0)+1);lms+=p.d});
+  const since=LG.length?new Date(LG[0].t).toLocaleDateString(undefined,{day:'numeric',month:'short'}):'';
   const recT=new Map();(d.rp.items||[]).forEach(x=>recT.set(x.track.id,(recT.get(x.track.id)||0)+1));
-  const artists=(d.ta.items||[]).slice(0,20).map(a=>({name:a.name,img:a.images&&a.images.length?pick(a.images):cover(a.name,1),sub:(a.genres&&a.genres[0])||''}));
-  const tracks=(d.tt.items||[]).slice(0,12).map(t=>({name:t.name,artist:t.artists.map(a=>a.name).join(', '),img:t.album.images&&t.album.images.length?t.album.images[0].url:cover(t.name),plays:recT.get(t.id)?`${recT.get(t.id)}× in your last 50`:''}));
+  const artists=(d.ta.items||[]).slice(0,20).map(a=>({name:a.name,img:a.images&&a.images.length?pick(a.images):cover(a.name,1),sub:cA.get(norm(a.name))?pl(cA.get(norm(a.name)))+' counted':((a.genres&&a.genres[0])||'')}));
+  const tracks=(d.tt.items||[]).slice(0,12).map(t=>({name:t.name,artist:t.artists.map(a=>a.name).join(', '),img:t.album.images&&t.album.images.length?t.album.images[0].url:cover(t.name),plays:cT.get(t.id)?`${pl(cT.get(t.id))} since ${since}`:''}));
   const am=new Map();(d.tt.items||[]).forEach((t,i)=>{const v=am.get(t.album.id)||{t,n:0,s:0};v.n++;v.s+=50-i;am.set(t.album.id,v)});
   const albums=[...am.values()].sort((a,b)=>b.s-a.s).slice(0,16).map(v=>({name:v.t.album.name,artist:v.t.artists[0].name,img:v.t.album.images.length?pick(v.t.album.images):cover(v.t.album.name),sub:`${v.n} top ${v.n==1?'track':'tracks'}`}));
   const seen=new Set(),recent=[];(d.rp.items||[]).forEach(x=>{if(seen.has(x.track.id)||recent.length>=12)return;seen.add(x.track.id);recent.push({name:x.track.name,artist:x.track.artists.map(a=>a.name).join(', '),img:x.track.album.images.length?x.track.album.images[x.track.album.images.length-1].url:cover(x.track.name),when:Date.parse(x.played_at),n:recT.get(x.track.id)})});
@@ -309,10 +313,10 @@ function liveModel(d){
   const mins=Math.round((d.rp.items||[]).reduce((a,x)=>a+x.track.duration_ms,0)/6e4);
   const G=[...g].sort((a,b)=>b[1]-a[1]);
   return{
-    lede:`Hi ${esc(liveMe&&liveMe.display_name||'there')}. These are your top picks for the ${term()=='long_term'?'last year':rangeLabel()}, live from Spotify. Add your history files below for hours and play counts.`,
-    stats:[[G[0]?G[0][0]:'—','top genre'],[fmt((d.ta.items||[]).length),'top artists'],[fmt(recT.size),'songs in last 50 plays'],[mins+' min','last 50 plays'],[fmt(liveMe&&liveMe.followers?liveMe.followers.total:0),'followers']],
+    lede:`Hi ${esc(liveMe&&liveMe.display_name||'there')}. These are your top picks for the ${term()=='long_term'?'last year':rangeLabel()}, live from Spotify. Statiks has been counting your plays on this device since <b>${esc(since)}</b>. Open it at least once a day so none are missed.`,
+    stats:[[fmt(inR.length),'plays counted'],[hh(lms),'listened (counted)'],[fmt(new Set(inR.map(p=>p.id)).size),'different tracks'],[G[0]?G[0][0]:'—','top genre'],[fmt(liveMe&&liveMe.followers?liveMe.followers.total:0),'followers']],
     artists,tracks,albums,recent,genres:G,R:null,
-    asub:'From Spotify · '+(term()=='long_term'?'last year':rangeLabel()),tsub:'From Spotify',lsub:'Albums behind your top tracks',rsub:'Your last 50 plays on Spotify'
+    asub:'From Spotify · '+(term()=='long_term'?'last year':rangeLabel()),tsub:'Order from Spotify · plays counted by Statiks',lsub:'Albums behind your top tracks',rsub:'Your last 50 plays on Spotify'
   };
 }
 
@@ -432,7 +436,10 @@ function drawAcct(){
   const a=$('acct');
   if(connected()){
     a.innerHTML=`<button class="btn ghost" id="lout">${liveMe&&liveMe.images&&liveMe.images[0]?`<img src="${esc(liveMe.images[0].url)}" alt="" style="width:22px;height:22px;border-radius:50%">`:''}Disconnect</button>`;$('lout').onclick=logout;
-    lb.innerHTML=`<p>Connected${liveMe?` as <b>${esc(liveMe.display_name||liveMe.id)}</b>`:''}. Your top lists come straight from Spotify and follow the range buttons at the top.</p><button class="btn ghost" id="lout2">Disconnect</button>`;$('lout2').onclick=logout;
+    lb.innerHTML=`<p>Connected${liveMe?` as <b>${esc(liveMe.display_name||liveMe.id)}</b>`:''}. Your top lists come straight from Spotify and follow the range buttons at the top.</p>
+      <p>Plays saved on this device: <b>${fmt(playLog().length)}</b>${playLog().length?` since ${esc(new Date(playLog()[0].t).toLocaleDateString())}`:''}. Statiks saves your last 50 plays every time you open it (and every 5 minutes while it's open), so your counts grow day by day.</p>
+      <div class="right"><button class="btn ghost" id="lout2">Disconnect</button><button class="btn ghost" id="lclr">Clear saved plays</button></div>`;$('lout2').onclick=logout;
+    $('lclr').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){ls.set('log',null);drawAcct();render()}else{b.dataset.sure=1;b.textContent='Tap again to clear'}};
     return;
   }
   a.innerHTML='<button class="btn" id="lin">Connect Spotify</button>';$('lin').onclick=login;
@@ -451,7 +458,7 @@ async function loadLive(){
   const k=term();if(live[k])return render();
   try{
     const [me,ta,tt,rp,np]=await Promise.all([liveMe?liveMe:api('me'),api('me/top/artists?limit=50&time_range='+k),api('me/top/tracks?limit=50&time_range='+k),api('me/player/recently-played?limit=50'),api('me/player/currently-playing').catch(()=>null)]);
-    liveMe=me;live[k]={ta,tt,rp};liveNp=np;
+    liveMe=me;live[k]={ta,tt,rp};liveNp=np;savePlays(rp);mergeLog();
     drawAcct();drawNp();render();
   }catch(e){if(sample)$('htitle').textContent='Couldn’t load Spotify';drawAcct();lb.insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}
 }
@@ -460,6 +467,22 @@ function drawNp(){
   const im=n.item.album&&n.item.album.images;
   $('np').innerHTML=`<div class="np" title="${n.is_playing?'Playing now':'Paused'}">${im&&im.length?`<img src="${esc(im[im.length-1].url)}" alt="" style="${n.is_playing?'':'animation:none'}">`:''}<div style="min-width:0"><div class="nm">${esc(n.item.name)}</div><div class="sub">${n.is_playing?'Playing now':'Paused'} · ${esc(n.item.artists[0].name)}</div></div></div>`;
 }
+
+// ---------- play log: saves your last 50 plays on every visit, so counts grow over time ----------
+function playLog(){try{return JSON.parse(ls.get('log')||'[]')}catch(e){return[]}}
+function savePlays(rp){
+  const L=playLog(),have=new Set(L.map(p=>p.t+'|'+p.id));let add=0;
+  (rp&&rp.items||[]).forEach(x=>{const t=Date.parse(x.played_at),k=t+'|'+x.track.id;if(have.has(k))return;have.add(k);const im=x.track.album.images;
+    L.push({t,id:x.track.id,n:x.track.name,a:x.track.artists.map(a=>a.name).join(', '),al:x.track.album.name,d:x.track.duration_ms,i:im&&im.length?im[im.length-1].url:''});add++});
+  if(add){L.sort((a,b)=>a.t-b.t);ls.set('log',JSON.stringify(L))}
+  return add;
+}
+function mergeLog(){
+  if(sample||!recs.length)return;const last=recs[recs.length-1].t;
+  const extra=playLog().filter(p=>p.t>last+6e4).map(p=>({t:p.t,ms:p.d,artist:p.a.split(', ')[0],track:p.n,album:p.al,skip:false}));
+  if(extra.length)recs=recs.concat(extra);
+}
+setInterval(async()=>{if(!connected())return;try{const rp=await api('me/player/recently-played?limit=50');if(savePlays(rp)){const d=live[term()];if(d)d.rp=rp;mergeLog();render();drawAcct()}}catch(e){}},5*6e4);
 
 // ---------- render ----------
 function render(){
@@ -484,7 +507,7 @@ async function loadFiles(files){
   try{for(const f of files){const j=JSON.parse(await f.text());if(Array.isArray(j))all=all.concat(parse(j))}}
   catch(err){src.className='err';src.textContent='That file could not be read. Pick the JSON files from your Spotify export.';return}
   if(!all.length){src.className='err';src.textContent='No plays found. Use the StreamingHistory or Streaming_History_Audio files.';return}
-  recs=all.sort((a,b)=>a.t-b.t);sample=false;src.className='note';
+  recs=all.sort((a,b)=>a.t-b.t);sample=false;mergeLog();src.className='note';
   src.innerHTML=`Loaded ${all.length.toLocaleString()} plays from ${files.length} file${files.length>1?'s':''}. <a href="#" id="reset">Remove</a>`;
   $('reset').onclick=e=>{e.preventDefault();recs=makeSample();sample=true;render()};
   render();scrollTo({top:0,behavior:'smooth'});
