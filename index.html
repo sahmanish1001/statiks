@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Personal music stats from your Spotify listening history.">
+<title>Statiks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, personal
+   IDEA a record label: the year pressed as a grid of grooves, top lists like a sleeve's tracklist
+   PICTURE a full-width year heatmap of daily listening, one cell per day
+   COLOUR white / near-black ground, tomato red leads, plum supports, sun yellow marks the top spot
+   TYPE Unbounded display + Inter Tight text
+   LAYOUT title + big figures across top, heatmap full width beneath; then lists | clock in two columns; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121014);--ink:light-dark(#17121c,#f4f0f6);--mute:light-dark(#6c6472,#a69fac);--red:light-dark(#f2402c,#ff5a45);--plum:light-dark(#3a1d5c,#c9a8f0);--sun:#ffc928;--line:light-dark(#ece7ef,#2a2530);--panel:light-dark(#faf7fb,#1b171f);--c0:light-dark(#f2eef4,#221d27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.big{font-family:Unbounded,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:800}
+h1 .dot{color:var(--red)}
+h2{font-size:20px;font-weight:700;margin-bottom:14px}
+.top{display:flex;flex-wrap:wrap;gap:18px 32px;align-items:end;justify-content:space-between}
+.lede{font-size:17px;max-width:62ch;margin:10px 0 0;color:var(--mute)}
+.lede b{color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:9px 14px;font-weight:600;font-size:14px;min-height:22px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn{cursor:pointer;border:0;border-radius:999px;background:var(--red);color:#fff;font:600 14px "Inter Tight",sans-serif;padding:11px 18px}
+.btn:hover{filter:brightness(1.08)}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:4px 24px;margin-top:26px;border-top:3px solid var(--ink);padding-top:14px}
+.big{font-size:clamp(28px,3.6vw,44px);font-weight:700;white-space:nowrap}
+.nums div:first-child .big{color:var(--red)}
+.lbl{font-size:14px;color:var(--mute)}
+.heat{margin-top:22px;background:var(--panel);border-radius:14px;padding:16px}
+.fig{position:relative;height:clamp(150px,17vw,200px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Inter Tight",sans-serif;fill:var(--mute)}
+.legend{display:flex;gap:6px;align-items:center;justify-content:flex-end;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:2.2em minmax(0,1fr) max-content;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.rk{font-family:Unbounded,sans-serif;font-weight:700;font-size:18px;color:var(--mute)}
+.list li:first-child .rk{color:var(--ink);background:var(--sun);border-radius:50%;width:1.9em;height:1.9em;display:grid;place-items:center;font-size:15px}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sub{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{grid-column:2/4;height:5px;border-radius:3px;background:var(--c0)}
+.bar span{display:block;height:100%;border-radius:3px;background:var(--plum)}
+.list li:first-child .bar span{background:var(--red)}
+.val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.tabs{margin-bottom:12px}
+.clock{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;align-items:end;height:170px}
+.clock div{background:var(--plum);border-radius:3px 3px 0 0;min-height:2px}
+.clock div.pk{background:var(--red)}
+.hrs{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:6px}
+.months{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;align-items:end;height:150px;margin-top:4px}
+.months div{background:var(--red);opacity:.85;border-radius:3px 3px 0 0;min-height:2px}
+.mlab{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-top:26px}
+.facts div{border-top:1.5px solid var(--line);padding-top:8px}
+.facts b{display:block;font-size:20px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:20px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.drop.on{border-color:var(--red);background:var(--panel)}
+.drop p{margin:0;max-width:70ch}
+.note{font-size:14px;color:var(--mute)}
+.err{color:var(--red);font-weight:600}
+code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Statiks<span class="dot">.</span></h1>
+      <p class="lede" id="lede">Loading…</p></div>
+    <div class="ctl">
+      <div class="seg" id="range" role="group" aria-label="Time range">
+        <button data-r="28">4 weeks</button><button data-r="182">6 months</button><button data-r="365" aria-pressed="true">Year</button><button data-r="0">All time</button>
+      </div>
+    </div>
+  </div>
+  <div class="nums" id="nums"></div>
+  <div class="heat">
+    <div class="fig" id="heat"></div>
+    <div class="legend">Less <i style="background:var(--c0)"></i><i style="background:color-mix(in srgb,var(--red) 30%,var(--c0))"></i><i style="background:color-mix(in srgb,var(--red) 60%,var(--c0))"></i><i style="background:var(--red)"></i> More</div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+  <div>
+    <h2>Top of your rotation</h2>
+    <div class="seg tabs" id="kind" role="group" aria-label="List type">
+      <button data-k="artist" aria-pressed="true">Artists</button><button data-k="track">Tracks</button><button data-k="album">Albums</button>
+    </div>
+    <ol class="list" id="list"></ol>
+  </div>
+  <div>
+    <h2 id="clockH">When you listen</h2>
+    <div class="clock" id="clock"></div>
+    <div class="hrs"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>11pm</span></div>
+    <h2 style="margin-top:34px">Hours per month</h2>
+    <div class="months" id="months"></div>
+    <div class="mlab" id="mlab"></div>
+    <div class="facts" id="facts"></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="drop" id="drop">
+    <p><b>See your own stats.</b> In Spotify go to Account → Privacy → <i>Download your data</i>. When the email arrives, drop the <code>StreamingHistory*.json</code> or <code>Streaming_History_Audio_*.json</code> files here. Everything stays in your browser.
+      <br><span class="note" id="src">Showing sample listening data with made-up artists.</span></p>
+    <label class="btn" for="file">Choose files</label>
+    <input id="file" type="file" accept=".json,application/json" multiple hidden>
+  </div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5;
+let recs=[],range=365,kind='artist',sample=true;
+
+function makeSample(){
+  let s=20261203;const r=()=>(s=s*16807%2147483647)/2147483647;
+  const A=[['Halcyon Tide',['Saltwater Hymns','Low Orbit','Paper Lanterns','Harbour Lights'],9],['Mira Volke',['Glass Garden','Neon Monsoon','Afterglow'],7],['The Quiet Arcade',['Coin Return','Pixel Rain','Last Level'],6],['Juno Ferris',['Kathmandu Morning','Prayer Flags','Valley Song'],5],['Static Bloom',['Wildfire','Sodium Lights','Hum'],4],['Odessa Reign',['Velvet Debt','Crown'],3.5],['Lowlight Club',['2AM Bus','Neon Taxi','Rooftop'],3],['Kavi & the Rivers',['Monsoon Letters','Old Bridge'],2.5],['Polar Sun',['Thaw','Icebreaker'],2],['Sela Moon',['Honey Static','Slow Dance'],1.8],['Brass Atlas',['Map Room','Compass'],1.4],['Nina Okafor',['Sundial','Golden Hour'],1.2],['Ferro',['Metal Rain'],.9],['Weekend Ghost',['Haunt','Sunday'],.7]];
+  const W=A.reduce((a,x)=>a+x[2],0);
+  const pick=()=>{let x=r()*W;for(const a of A){if((x-=a[2])<0)return a}return A[0]};
+  const hours=[0,0,0,0,0,0,1,4,6,4,2,2,4,3,2,2,3,4,5,6,7,8,6,3],HW=hours.reduce((a,b)=>a+b,0);
+  const end=new Date();end.setHours(0,0,0,0);const out=[];
+  for(let d=420;d>=0;d--){
+    const day=new Date(end-d*DAY),wd=day.getDay();
+    let n=Math.round((wd==0||wd==6?30:20)*(.4+r()*1.2)*(1+.35*Math.sin(d/58)));
+    if(r()<.07)n=0;
+    for(let i=0;i<n;i++){
+      let x=r()*HW,h=0;while((x-=hours[h])>=0)h++;
+      const a=pick(),alb=a[1][Math.floor(r()*a[1].length)];
+      const skip=r()<.14,ms=skip?5e3+r()*2e4:12e4+r()*12e4;
+      out.push({t:+day+h*36e5+r()*36e5,ms,artist:a[0],track:alb+' '+['I','II','III','IV'][Math.floor(r()*4)],album:alb,skip});
+    }
+  }
+  return out;
+}
+
+function parse(arr){
+  return arr.map(o=>{
+    if(o.ts!==undefined){const a=o.master_metadata_album_artist_name;if(!a)return null;
+      return{t:Date.parse(o.ts),ms:+o.ms_played||0,artist:a,track:o.master_metadata_track_name||'Unknown',album:o.master_metadata_album_album_name||'Unknown',skip:o.skipped===true||(+o.ms_played<3e4)}}
+    if(o.endTime!==undefined&&o.artistName){const ms=+o.msPlayed||0;
+      return{t:Date.parse(o.endTime.replace(' ','T')),ms,artist:o.artistName,track:o.trackName||'Unknown',album:'—',skip:ms<3e4}}
+    return null}).filter(x=>x&&!isNaN(x.t));
+}
+
+const hrs=ms=>ms/36e5;
+const fmt=n=>n>=1e4?Math.round(n/1e3)+'k':Math.round(n).toLocaleString();
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+
+function render(){
+  if(!recs.length)return;
+  const end=Math.max(...recs.map(x=>x.t));
+  const start=range?end-range*DAY:-Infinity;
+  const R=recs.filter(x=>x.t>start);
+  const tot=R.reduce((a,x)=>a+x.ms,0),streams=R.filter(x=>x.ms>=3e4).length;
+  const by=k=>{const m=new Map();for(const x of R){const key=k=='track'?x.track+'\u0000'+x.artist:k=='album'?x.album+'\u0000'+x.artist:x.artist;const v=m.get(key)||{ms:0,n:0};v.ms+=x.ms;v.n++;m.set(key,v)}return[...m].sort((a,b)=>b[1].ms-a[1].ms)};
+  const arts=by('artist'),tracks=by('track');
+  const days=new Set(R.map(x=>dkey(x.t)));
+  const spanDays=range||Math.ceil((end-Math.min(...R.map(x=>x.t)))/DAY)+1;
+  const topA=arts[0]?arts[0][0]:'—',share=arts[0]?Math.round(arts[0][1].ms/tot*100):0;
+  const rl={28:'the last 4 weeks',182:'the last 6 months',365:'the last year',0:'all time'}[range];
+  $('lede').innerHTML=`In ${rl} you played <b>${fmt(hrs(tot))} hours</b> of music, and <b>${esc(topA)}</b> took ${share}% of it.`;
+  const big=[[fmt(tot/6e4),'minutes listened'],[fmt(streams),'streams over 30s'],[fmt(arts.length),'artists'],[fmt(tracks.length),'different tracks'],[Math.round(R.filter(x=>x.skip).length/Math.max(R.length,1)*100)+'%','skip rate']];
+  $('nums').innerHTML=big.map(([v,l])=>`<div><div class="big">${v}</div><div class="lbl">${l}</div></div>`).join('');
+  // list
+  const L=(kind=='artist'?arts:by(kind)).slice(0,10),mx=L[0]?L[0][1].ms:1;
+  $('list').innerHTML=L.map(([k,v],i)=>{const [a,b]=k.split('\u0000');return`<li><span class="rk">${i+1}</span><div style="min-width:0"><div class="nm">${esc(a)}</div>${b?`<div class="sub">${esc(b)}</div>`:`<div class="sub">${fmt(v.n)} plays</div>`}</div><span class="val">${fmt(hrs(v.ms))} h</span><div class="bar"><span style="width:${(v.ms/mx*100).toFixed(1)}%"></span></div></li>`}).join('')||'<li>No listening in this range.</li>';
+  // clock
+  const H=Array(24).fill(0);R.forEach(x=>H[new Date(x.t).getHours()]+=x.ms);const hm=Math.max(...H,1),pk=H.indexOf(hm);
+  $('clock').innerHTML=H.map((v,i)=>`<div class="${i==pk?'pk':''}" style="height:${(v/hm*100).toFixed(1)}%" title="${i}:00 · ${fmt(hrs(v))} h"></div>`).join('');
+  const ph=pk%12||12;$('clockH').textContent=`Peak hour: ${ph}${pk<12?'am':'pm'}`;
+  // months (last 12 of all data)
+  const M=[],e=new Date(end);for(let i=11;i>=0;i--){const d=new Date(e.getFullYear(),e.getMonth()-i,1);M.push({y:d.getFullYear(),m:d.getMonth(),ms:0})}
+  recs.forEach(x=>{const d=new Date(x.t),o=M.find(q=>q.y==d.getFullYear()&&q.m==d.getMonth());if(o)o.ms+=x.ms});
+  const mm=Math.max(...M.map(q=>q.ms),1),narrow=innerWidth<520;
+  $('months').innerHTML=M.map(q=>`<div style="height:${(q.ms/mm*100).toFixed(1)}%" title="${fmt(hrs(q.ms))} h"></div>`).join('');
+  $('mlab').innerHTML=M.map((q,i)=>`<span>${narrow&&i%2?'':'JFMAMJJASOND'[q.m]}</span>`).join('');
+  // facts
+  const wd=Array(7).fill(0);R.forEach(x=>wd[new Date(x.t).getDay()]+=x.ms);
+  const topWd=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][wd.indexOf(Math.max(...wd))];
+  let best=0,cur=0;const s0=range?start:Math.min(...R.map(x=>x.t));
+  for(let t=new Date(s0).setHours(0,0,0,0);t<=end;t+=DAY){if(days.has(dkey(t))){cur++;best=Math.max(best,cur)}else cur=0}
+  const perDay=hrs(tot)/Math.max(days.size,1);
+  $('facts').innerHTML=[[`${perDay.toFixed(1)} h`,'on a day you listen'],[`${best} days`,'longest streak'],[topWd,'your biggest day'],[`${days.size} of ${spanDays}`,'days with music']].map(([b,l])=>`<div><b>${esc(b)}</b><span class="note">${l}</span></div>`).join('');
+  drawHeat(end,start);
+}
+
+const hs=$('heat');let heatArgs=null;
+function drawHeat(end,start){
+  if(end!==undefined)heatArgs=[end,start];if(!heatArgs)return;[end,start]=heatArgs;
+  const W=hs.clientWidth,Hh=hs.clientHeight,left=34,topm=20;
+  const weeks=W<520?26:53,cell=Math.min((W-left)/weeks,(Hh-topm)/7),gap=Math.max(1.5,cell*.16);
+  const daily=new Map();recs.forEach(x=>{const k=dkey(x.t);daily.set(k,(daily.get(k)||0)+x.ms)});
+  const vals=[...daily.values()].sort((a,b)=>a-b),q=p=>vals[Math.floor(vals.length*p)]||1,q1=q(.33),q2=q(.66),q3=q(.9);
+  const e=new Date(end);e.setHours(0,0,0,0);const first=+e-(weeks*7-1-(6-e.getDay()))*DAY-(e.getDay()-e.getDay())*0;
+  const s0=+e-((weeks-1)*7+e.getDay())*DAY;
+  let out='',lastM=-1;
+  for(let w=0;w<weeks;w++)for(let d=0;d<7;d++){
+    const t=s0+(w*7+d)*DAY;if(t>+e)continue;
+    const v=daily.get(dkey(t))||0,lv=!v?0:v<q1?30:v<q2?60:v<q3?85:100,inR=t>start;
+    const fill=lv?`color-mix(in srgb,var(--red) ${lv}%,var(--c0))`:'var(--c0)';
+    const x=left+w*cell,y=topm+d*cell;
+    out+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(cell-gap).toFixed(1)}" height="${(cell-gap).toFixed(1)}" rx="${(cell*.2).toFixed(1)}" fill="${fill}" opacity="${inR?1:.35}"><title>${new Date(t).toDateString()} · ${Math.round(v/6e4)} min</title></rect>`;
+    const m=new Date(t).getMonth();if(d==0&&m!==lastM){if(w<weeks-2)out+=`<text x="${x}" y="13">${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m]}</text>`;lastM=m}
+  }
+  out+=['Mon','Wed','Fri'].map((l,i)=>`<text x="0" y="${topm+(i*2+1)*cell+cell*.6}">${l}</text>`).join('');
+  hs.innerHTML=`<svg role="img" aria-label="Daily listening heatmap">${out}</svg>`;
+}
+const ro=new ResizeObserver(()=>drawHeat());ro.observe(hs);
+
+function seg(id,fn){$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b);render()})}
+seg('range',b=>range=+b.dataset.r);
+seg('kind',b=>kind=b.dataset.k);
+
+async function load(files){
+  const src=$('src');let all=[];
+  try{for(const f of files){const j=JSON.parse(await f.text());if(Array.isArray(j))all=all.concat(parse(j))}}
+  catch(err){src.className='err';src.textContent='That file could not be read. Pick the JSON files from your Spotify export.';return}
+  if(!all.length){src.className='err';src.textContent='No plays found in those files. Use the StreamingHistory or Streaming_History_Audio files.';return}
+  recs=all.sort((a,b)=>a.t-b.t);sample=false;src.className='note';
+  src.innerHTML=`Showing your data: ${all.length.toLocaleString()} plays from ${files.length} file${files.length>1?'s':''}. <a href="#" id="reset">Back to sample</a>`;
+  $('reset').onclick=e=>{e.preventDefault();recs=makeSample();src.textContent='Showing sample listening data with made-up artists.';render()};
+  render();
+}
+$('file').addEventListener('change',e=>load([...e.target.files]));
+const dz=$('drop');
+['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('on')}));
+dz.addEventListener('drop',e=>load([...e.dataTransfer.files]));
+
+recs=makeSample();render();
+addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(render,150)});
+}
+</script>
+</body>
+</html>
