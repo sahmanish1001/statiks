@@ -91,6 +91,7 @@ svg text{font:13px "Inter Tight",sans-serif;fill:var(--mute)}
 .gen i{display:block;height:10px;border-radius:5px;background:var(--plum)}
 .gen div:first-child i{background:var(--red)}
 .inp{font:16px "Inter Tight",sans-serif;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:min(100%,24em)}
+body.liveonly #nums,body.liveonly .heat,body.liveonly #filecols{display:none}
 .ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
 code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
 </style>
@@ -119,7 +120,7 @@ code{font-size:14px;background:var(--panel);padding:1px 5px;border-radius:4px;ov
   <div id="lbody"><p class="note">Connect your Spotify account to see your real top artists, top tracks, genres and what you've played recently. Your login stays in this browser.</p></div>
 </div></section>
 
-<section class="band" style="padding-top:0"><div class="wrap cols">
+<section class="band" style="padding-top:0" id="filecols"><div class="wrap cols">
   <div>
     <h2>Top of your rotation</h2>
     <div class="seg tabs" id="kind" role="group" aria-label="List type">
@@ -225,6 +226,7 @@ function render(){
   const perDay=hrs(tot)/Math.max(days.size,1);
   $('facts').innerHTML=[[`${perDay.toFixed(1)} h`,'on a day you listen'],[`${best} days`,'longest streak'],[topWd,'your biggest day'],[`${days.size} of ${spanDays}`,'days with music']].map(([b,l])=>`<div><b>${esc(b)}</b><span class="note">${l}</span></div>`).join('');
   drawHeat(end,start);
+  if(window.statiksMode)window.statiksMode();
 }
 
 const hs=$('heat');let heatArgs=null;
@@ -236,14 +238,14 @@ function drawHeat(end,start){
   const vals=[...daily.values()].sort((a,b)=>a-b),q=p=>vals[Math.floor(vals.length*p)]||1,q1=q(.33),q2=q(.66),q3=q(.9);
   const e=new Date(end);e.setHours(0,0,0,0);const first=+e-(weeks*7-1-(6-e.getDay()))*DAY-(e.getDay()-e.getDay())*0;
   const s0=+e-((weeks-1)*7+e.getDay())*DAY;
-  let out='',lastM=-1;
+  let out='',lastM=-1,lastX=-99;
   for(let w=0;w<weeks;w++)for(let d=0;d<7;d++){
     const t=s0+(w*7+d)*DAY;if(t>+e)continue;
     const v=daily.get(dkey(t))||0,lv=!v?0:v<q1?30:v<q2?60:v<q3?85:100,inR=t>start;
     const fill=lv?`color-mix(in srgb,var(--red) ${lv}%,var(--c0))`:'var(--c0)';
     const x=left+w*cell,y=topm+d*cell;
     out+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(cell-gap).toFixed(1)}" height="${(cell-gap).toFixed(1)}" rx="${(cell*.2).toFixed(1)}" fill="${fill}" opacity="${inR?1:.35}"><title>${new Date(t).toDateString()} · ${Math.round(v/6e4)} min</title></rect>`;
-    const m=new Date(t).getMonth();if(d==0&&m!==lastM){if(w<weeks-2)out+=`<text x="${x}" y="13">${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m]}</text>`;lastM=m}
+    const m=new Date(t).getMonth();if(d==0&&m!==lastM){if(w<weeks-2&&x-lastX>=30&&(lastX=x))out+=`<text x="${x}" y="13">${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[m]}</text>`;lastM=m}
   }
   out+=['Mon','Wed','Fri'].map((l,i)=>`<text x="0" y="${topm+(i*2+1)*cell+cell*.6}">${l}</text>`).join('');
   hs.innerHTML=`<svg role="img" aria-label="Daily listening heatmap">${out}</svg>`;
@@ -362,6 +364,14 @@ async function loadLive(){
   }catch(e){lerr(e.message)}
 }
 window.statiksLive=loadLive;
+// connected to Spotify but no history files: hide the made-up sample stats so nothing is shown twice
+window.statiksMode=()=>{
+  const lo=sample&&!!(ls.get('rt')||ls.get('at'));
+  document.body.classList.toggle('liveonly',lo);
+  if(lo)$('lede').innerHTML='Your live Spotify stats are below. Add your history files at the bottom for total hours, play counts and streaks.';
+  if(sample)$('src').textContent=lo?'No history files loaded yet.':'Showing sample listening data with made-up artists.';
+};
+const _lo=logout;logout=function(){_lo();render()};
 (async()=>{
   const q=new URLSearchParams(location.search);
   if(q.get('error')){history.replaceState(null,'',REDIRECT);drawCtl();lerr('Spotify login was cancelled.');return}
@@ -370,7 +380,7 @@ window.statiksLive=loadLive;
     try{await token({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIRECT,code_verifier:ls.get('ver')||''})}
     catch(e){drawCtl();lerr(e.message);return}
   }
-  drawCtl();loadLive();
+  drawCtl();window.statiksMode();loadLive();
 })();
 addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(render,150)});
 }
