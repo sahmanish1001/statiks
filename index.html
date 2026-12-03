@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Personal music stats: top artists, tracks, albums and listening habits from Spotify.">
 <meta name="theme-color" content="#0b0b10">
-<title>Statiks</title>
+<title>Spinlog · your music, counted</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Spinlog">
+<meta property="og:title" content="Spinlog">
+<meta property="og:description" content="Your music, counted. Top artists, tracks and listening habits from Spotify.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +36,9 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);background:rgba(11,11,16,.55);border-bottom:1px solid var(--edge)}
 .bar .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding-block:12px}
 .logo{font-weight:900;font-size:24px;letter-spacing:-.03em;display:flex;align-items:center;gap:8px}
-.logo i{width:22px;height:22px;border-radius:50%;background:conic-gradient(from 0deg,var(--acc),#fff3,var(--acc));box-shadow:0 0 0 4px rgba(255,255,255,.08)}
+.logo svg{width:30px;height:30px;flex:none;transition:transform .6s}
+.logo:hover svg{transform:rotate(360deg)}
+.logo b{font-weight:900;color:var(--acc)}
 .pills{display:inline-flex;background:var(--card);border:1px solid var(--edge);border-radius:999px;padding:4px}
 .pills button{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;color:var(--mute);white-space:nowrap}
 .pills button[aria-pressed=true]{background:var(--ink);color:#0b0b10}
@@ -204,7 +213,7 @@ footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 <div class="glow" id="glow"></div>
 
 <header class="bar"><div class="wrap">
-  <div class="logo"><i></i>Statiks</div>
+  <div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="var(--acc)"/><g fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"><path d="M32 9 A23 23 0 1 1 9.9 38.4"/><path d="M32 16 A16 16 0 1 1 16.1 33.9" opacity=".85"/><path d="M32 23 A9 9 0 0 1 40.6 34.6" opacity=".7"/></g><circle cx="32" cy="32" r="3.4" fill="#fff"/></svg><span>spin<b>log</b></span></div>
   <div class="pills" id="range" role="group" aria-label="Time range">
     <button data-r="28">4 weeks</button><button data-r="182">6 months</button><button data-r="365" aria-pressed="true">Year</button><button data-r="0">All time</button>
   </div>
@@ -265,7 +274,7 @@ footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
       </div>
     </section>
   </div>
-  <footer class="wrap">Statiks · your music, counted · data stays in your browser</footer>
+  <footer class="wrap"><b>spinlog</b> · your music, counted. Your data stays in your browser.</footer>
 </main>
 
 <script>
@@ -379,10 +388,10 @@ function liveModel(d){
   const mins=Math.round((d.rp.items||[]).reduce((a,x)=>a+x.track.duration_ms,0)/6e4);
   const G=[...g].sort((a,b)=>b[1]-a[1]);
   return{
-    lede:`Hi ${esc(liveMe&&liveMe.display_name||'there')}. These are your top picks for the ${term()=='long_term'?'last year':rangeLabel()}, live from Spotify. Statiks has been counting your plays on this device since <b>${esc(since)}</b>. Open it at least once a day so none are missed.`,
+    lede:`Hi ${esc(liveMe&&liveMe.display_name||'there')}. These are your top picks for the ${term()=='long_term'?'last year':rangeLabel()}, live from Spotify. Spinlog has been counting your plays on this device since <b>${esc(since)}</b>. Open it at least once a day so none are missed.`,
     stats:[[fmt(inR.length),'plays counted'],[hh(lms),'listened (counted)'],[fmt(new Set(inR.map(p=>p.id)).size),'different tracks'],[G[0]?G[0][0]:'—','top genre'],[fmt(liveMe&&liveMe.followers?liveMe.followers.total:0),'followers']],
     artists,tracks,albums,recent,genres:G,R:null,
-    asub:'From Spotify · '+(term()=='long_term'?'last year':rangeLabel()),tsub:'Order from Spotify · plays counted by Statiks',lsub:'Albums behind your top tracks',rsub:'Your last 50 plays on Spotify'
+    asub:'From Spotify · '+(term()=='long_term'?'last year':rangeLabel()),tsub:'Order from Spotify · plays counted by Spinlog',lsub:'Albums behind your top tracks',rsub:'Your last 50 plays on Spotify'
   };
 }
 
@@ -503,7 +512,7 @@ function drawAcct(){
   if(connected()){
     a.innerHTML=`<button class="btn ghost" id="lout">${liveMe&&liveMe.images&&liveMe.images[0]?`<img src="${esc(liveMe.images[0].url)}" alt="" style="width:22px;height:22px;border-radius:50%">`:''}Disconnect</button>`;$('lout').onclick=logout;
     lb.innerHTML=`<p>Connected${liveMe?` as <b>${esc(liveMe.display_name||liveMe.id)}</b>`:''}. Your top lists come straight from Spotify and follow the range buttons at the top.</p>
-      <p>Plays saved on this device: <b>${fmt(playLog().length)}</b>${playLog().length?` since ${esc(new Date(playLog()[0].t).toLocaleDateString())}`:''}. Statiks saves your last 50 plays every time you open it (and every 5 minutes while it's open), so your counts grow day by day.</p>
+      <p>Plays saved on this device: <b>${fmt(playLog().length)}</b>${playLog().length?` since ${esc(new Date(playLog()[0].t).toLocaleDateString())}`:''}. Spinlog saves your last 50 plays every time you open it (and every 5 minutes while it's open), so your counts grow day by day.</p>
       <div class="right"><button class="btn ghost" id="lout2">Disconnect</button><button class="btn ghost" id="lclr">Clear saved plays</button></div>`;$('lout2').onclick=logout;
     $('lclr').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){ls.set('log',null);drawAcct();render()}else{b.dataset.sure=1;b.textContent='Tap again to clear'}};
     return;

@@ -1,9 +1,10 @@
-# Statiks
+# Spinlog
 
-Personal music stats in the browser. Drop in your Spotify data export
-(`StreamingHistory*.json` or `Streaming_History_Audio_*.json`) to see top artists,
-tracks and albums, listening hours, a daily heatmap, peak hours and streaks.
+**Your music, counted.** A personal music stats site that runs entirely in your browser.
 
-Everything runs locally in your browser — no data is uploaded.
+- Connect Spotify to see your top artists, tracks, albums and genres with real artwork.
+- Spinlog saves your recent plays on every visit, so your play counts grow over time.
+- Add your Spotify data export (`StreamingHistory*.json` / `Streaming_History_Audio_*.json`)
+  for full history: total hours, exact play counts, a daily heatmap, peak hours and streaks.
 
-Get your data: Spotify → Account → Privacy → Download your data.
+Nothing is uploaded: your data and login stay in your browser.
