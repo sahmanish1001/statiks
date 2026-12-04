@@ -215,7 +215,8 @@ footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 .play svg{width:20px;height:20px}
 .tile:hover .play,.play:focus-visible{opacity:1;transform:none}
 .tile.big .play{width:58px;height:58px;right:16px;bottom:16px}
-@media(hover:none){.play{opacity:1;transform:none}}
+.tile.armed .play{opacity:1;transform:none}
+.tile.armed .im img{filter:brightness(.6)}
 .per{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px}
 @media(max-width:820px){.per{grid-template-columns:minmax(0,1fr)}}
 .ptype{position:relative;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 38%,#15151c),#15151c 70%)}
@@ -269,6 +270,9 @@ footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 .tr{grid-template-columns:7.5em minmax(0,1fr) 2.6em}
 .badges{grid-template-columns:repeat(2,minmax(0,1fr))}
 #mkpl{padding:8px 12px;font-size:13px}
+.tile .play{width:34px;height:34px;right:9px;bottom:9px}
+.tile .play svg{width:16px;height:16px}
+.tile.big .play{width:44px;height:44px;right:26px;bottom:26px}
 }
 .sharebtn{margin-top:16px}
 .modal{position:fixed;inset:0;z-index:10;background:rgba(5,5,8,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
@@ -855,6 +859,10 @@ $('sheet').addEventListener('click',e=>{if(e.target.id=='sheet')closeSheet()});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('sheet').hidden)closeSheet()});
 document.querySelector('main').addEventListener('click',e=>{
   if(e.target.closest('.play'))return;
+  // touch screens: first tap on a cover reveals its play button, tapping the name opens the page
+  const cov=e.target.closest('.tile .im');
+  if(cov&&matchMedia('(hover:none)').matches){const t=cov.closest('.tile'),on=t.classList.contains('armed');document.querySelectorAll('.tile.armed').forEach(x=>x.classList.remove('armed'));if(!on){t.classList.add('armed');return}}
+  document.querySelectorAll('.tile.armed').forEach(x=>x.classList.remove('armed'));
   const el=e.target.closest('[data-open]');if(!el||!lastM)return;const [l,i]=el.dataset.open.split(':');const it=lastM[l]&&lastM[l][+i];if(it)openDetail(it);
 });
 document.querySelector('main').addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches('[data-open],[data-song]')){e.preventDefault();e.target.click()}});
