@@ -207,25 +207,25 @@ h2{font-size:21px}
 footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 }
 [hidden]{display:none!important}
-.splash{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 45%,#2a1218 0,#0b0b10 60%);display:grid;place-items:center;transition:opacity .6s cubic-bezier(.4,0,.2,1),transform .6s cubic-bezier(.4,0,.2,1),visibility 0s .6s}
+.splash{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 45%,#2a1218 0,#0b0b10 60%);display:grid;place-items:center;transition:opacity .8s cubic-bezier(.4,0,.2,1),transform .8s cubic-bezier(.4,0,.2,1),visibility 0s .8s}
 .splash.out{opacity:0;transform:scale(1.06);visibility:hidden}
 .sp-in{display:grid;justify-items:center;gap:14px}
 .sp-logo{width:108px;height:108px;overflow:visible;filter:drop-shadow(0 18px 40px rgba(240,60,80,.45))}
-.sp-tile{transform-origin:32px 32px;animation:spPop .7s cubic-bezier(.34,1.56,.64,1) both}
-.sp-disc{transform-origin:32px 32px;animation:spSpin 1.5s cubic-bezier(.65,0,.35,1) .15s both}
-.sp-a{stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw .8s cubic-bezier(.65,0,.35,1) forwards}
-.a1{animation-delay:.3s}.a2{animation-delay:.45s}.a3{animation-delay:.6s}
-.sp-dot{transform-origin:32px 32px;animation:spPop .45s cubic-bezier(.34,1.56,.64,1) .2s both}
+.sp-tile{transform-origin:32px 32px;animation:spPop .9s cubic-bezier(.34,1.56,.64,1) both}
+.sp-disc{transform-origin:32px 32px;animation:spSpin 2.4s cubic-bezier(.65,0,.35,1) .2s both}
+.sp-a{stroke-dasharray:1;stroke-dashoffset:1;animation:spDraw 1.2s cubic-bezier(.65,0,.35,1) forwards}
+.a1{animation-delay:.45s}.a2{animation-delay:.7s}.a3{animation-delay:.95s}
+.sp-dot{transform-origin:32px 32px;animation:spPop .6s cubic-bezier(.34,1.56,.64,1) .3s both}
 .sp-word{font:900 40px/1 Figtree,system-ui,sans-serif;letter-spacing:-.03em;color:#fff;overflow:hidden;padding-bottom:4px}
-.sp-word span,.sp-word b{display:inline-block;animation:spUp .6s cubic-bezier(.2,.8,.2,1) both}
-.sp-word span{animation-delay:.75s}.sp-word b{color:#ff5a45;animation-delay:.85s}
-.sp-tag{font:600 15px Figtree,system-ui,sans-serif;color:rgba(255,255,255,.55);animation:spFade .6s ease 1s both}
+.sp-word span,.sp-word b{display:inline-block;animation:spUp .8s cubic-bezier(.2,.8,.2,1) both}
+.sp-word span{animation-delay:1.3s}.sp-word b{color:#ff5a45;animation-delay:1.45s}
+.sp-tag{font:600 15px Figtree,system-ui,sans-serif;color:rgba(255,255,255,.55);animation:spFade .8s ease 1.8s both}
 @keyframes spPop{from{transform:scale(0);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes spSpin{from{transform:rotate(-200deg)}to{transform:rotate(0)}}
 @keyframes spDraw{to{stroke-dashoffset:0}}
 @keyframes spUp{from{transform:translateY(110%);opacity:0}to{transform:none;opacity:1}}
 @keyframes spFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-main,.bar{animation:pageIn .7s cubic-bezier(.2,.8,.2,1) 1.55s both}
+main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
 @keyframes pageIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.splash{display:none}main,.bar{animation:none}}
 [data-open]{cursor:pointer}
@@ -780,8 +780,8 @@ $('mshare').onclick=async()=>{try{await navigator.share({files:[new File([cardBl
 
 
 // opening logo animation: fade out once it has played (and never block the page for long)
-{const sp=$('splash'),bye=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),700)};
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)sp.remove();else{setTimeout(bye,1650);sp.addEventListener('click',bye)}}
+{const sp=$('splash'),bye=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),900)};
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)sp.remove();else{setTimeout(bye,3000);sp.addEventListener('click',bye)}}
 // pop-ups live outside <main> so the sticky header never covers them
 document.body.append($('sheet'),$('modal'));
 // ---------- shared helpers for detail pages, personality, playlists ----------
