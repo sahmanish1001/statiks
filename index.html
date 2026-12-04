@@ -175,21 +175,17 @@ h2{font-size:21px}
 .alb{width:128px}
 .alb .nm{font-size:14px}
 .alb .sub{font-size:12px}
-.grid{grid-template-columns:minmax(0,1fr);gap:2px}
-.tile{display:grid;grid-template-columns:22px 52px minmax(0,1fr);gap:12px;align-items:center;padding:6px 0}
-.tile .im{border-radius:8px;width:52px;height:52px}
-.tile .rk{display:none}
-.rn{display:block;font-weight:800;color:var(--dim);text-align:center;font-size:15px}
+.grid{grid-template-columns:minmax(0,1fr);gap:10px}
+.tile{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:10px}
+.tile .im{width:96px;height:96px;border-radius:10px}
+.tile .rk{display:grid;left:6px;top:6px;min-width:26px;height:26px;font-size:13px;background:rgba(11,11,16,.72)}
+.rn{display:none}
 .tile .tx{margin:0}
-.tile .nm{font-size:15px}
-.tile .sub{font-size:13px}
-.plays{font-size:12px;margin-top:1px}
-.tile.big{grid-template-columns:96px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:10px;margin-bottom:8px}
-.tile.big .rn{display:none}
-.tile.big .im{width:96px;height:96px;border-radius:10px}
-.tile.big .im .rk{display:grid;left:6px;top:6px;background:var(--acc);min-width:26px;height:26px;font-size:13px}
-.tile.big .nm{font-size:19px;white-space:normal;line-height:1.15}
-.tile.big .plays{font-size:13px;margin-top:4px}
+.tile .nm{font-size:19px;white-space:normal;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile .sub{font-size:14px;margin-top:2px}
+.plays{font-size:13px;margin-top:4px}
+.tile.big .rk{background:var(--acc)}
+.tile.big{border-color:color-mix(in srgb,var(--acc) 35%,var(--edge))}
 .two{gap:14px;padding-block:18px}
 .card{border-radius:16px;padding:14px}
 .recent li{grid-template-columns:44px minmax(0,1fr) max-content;gap:10px;padding:5px 2px}
@@ -352,9 +348,8 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
 .tr{grid-template-columns:7.5em minmax(0,1fr) 2.6em}
 .badges{grid-template-columns:repeat(2,minmax(0,1fr))}
 #mkpl{padding:8px 12px;font-size:13px}
-.tile .play{width:34px;height:34px;right:9px;bottom:9px}
-.tile .play svg{width:16px;height:16px}
-.tile.big .play{width:44px;height:44px;right:26px;bottom:26px}
+.tile .play,.tile.big .play{width:38px;height:38px;right:8px;bottom:8px}
+.tile .play svg{width:17px;height:17px}
 }
 .sharebtn{margin-top:16px}
 .modal{position:fixed;inset:0;z-index:10;background:rgba(5,5,8,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
