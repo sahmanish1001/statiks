@@ -509,6 +509,12 @@ function fileModel(){
   };
 }
 
+// habits for live-only mode come from the plays Spinlog has saved on this device
+function liveHabits(){
+  const all=activeRecs();if(all.length<10)return{R:null};
+  const end=Math.max(all[all.length-1].t,Date.now()),start=range?end-range*DAY:-Infinity,R=all.filter(x=>x.t>start);
+  return R.length?{R,all,start,end,since:all[0].t}:{R:null};
+}
 function liveModel(d){
   const LG=playLog(),st=range?Date.now()-range*DAY:-Infinity,inR=LG.filter(p=>p.t>st);
   const cT=new Map(),cA=new Map();let lms=0;
@@ -526,7 +532,7 @@ function liveModel(d){
   return{
     lede:`Hi ${esc(liveMe&&liveMe.display_name||'there')}. These are your top picks for the ${term()=='long_term'?'last year':rangeLabel()}, live from Spotify. Spinlog has been counting your plays on this device since <b>${esc(since)}</b>. Open it at least once a day so none are missed.`,
     stats:[[fmt(inR.length),'plays counted'],[hh(lms),'listened (counted)'],[fmt(new Set(inR.map(p=>p.id)).size),'different tracks'],[G[0]?G[0][0]:'—','top genre'],[fmt(liveMe&&liveMe.followers?liveMe.followers.total:0),'followers']],
-    artists,tracks,albums,recent,genres:G,R:null,
+    artists,tracks,albums,recent,genres:G,...liveHabits(),
     asub:'From Spotify · '+(term()=='long_term'?'last year':rangeLabel()),tsub:'Order from Spotify · plays counted by Spinlog',lsub:'Albums behind your top tracks',rsub:'Your last 50 plays on Spotify'
   };
 }
@@ -575,7 +581,7 @@ function habits(M){
   $('clock').innerHTML=H.map((v,i)=>`<div class="${i==pk?'pk':''}" style="height:${(v/hm*100).toFixed(1)}%" title="${i}:00 · ${hh(v)}"></div>`).join('');
   $('clockH').textContent=`Peak hour: ${pk%12||12}${pk<12?'am':'pm'}`;
   const Mo=[],e=new Date(end);for(let i=11;i>=0;i--){const d=new Date(e.getFullYear(),e.getMonth()-i,1);Mo.push({y:d.getFullYear(),m:d.getMonth(),ms:0})}
-  recs.forEach(x=>{const d=new Date(x.t),o=Mo.find(q=>q.y==d.getFullYear()&&q.m==d.getMonth());if(o)o.ms+=x.ms});
+  (M.all||recs).forEach(x=>{const d=new Date(x.t),o=Mo.find(q=>q.y==d.getFullYear()&&q.m==d.getMonth());if(o)o.ms+=x.ms});
   const mm=Math.max(...Mo.map(q=>q.ms),1),narrow=innerWidth<520;
   $('months').innerHTML=Mo.map(q=>`<div style="height:${(q.ms/mm*100).toFixed(1)}%" title="${hh(q.ms)}"></div>`).join('');
   $('mlab').innerHTML=Mo.map((q,i)=>`<span>${narrow&&i%2?'':'JFMAMJJASOND'[q.m]}</span>`).join('');
@@ -583,18 +589,18 @@ function habits(M){
   const wd=Array(7).fill(0);R.forEach(x=>wd[new Date(x.t).getDay()]+=x.ms);
   let best=0,cur=0;const s0=range?start:R[0].t;
   for(let t=new Date(s0).setHours(0,0,0,0);t<=end;t+=DAY){if(days.has(dkey(t))){cur++;best=Math.max(best,cur)}else cur=0}
-  const span=range||Math.ceil((end-R[0].t)/DAY)+1;
+  const span=Math.min(range||Infinity,Math.ceil((end-(M.since||R[0].t))/DAY)+1);
   $('facts').innerHTML=[[hh(tot/Math.max(days.size,1)),'on a day you listen'],[best+' days','longest streak'],[['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'][wd.indexOf(Math.max(...wd))],'your biggest day'],[`${days.size} of ${span}`,'days with music']].map(([b,l])=>`<div><b>${esc(b)}</b><span>${l}</span></div>`).join('');
-  $('hsub').textContent=sample?'From the sample history':'From your history files · '+rangeLabel();
-  heatArgs=[end,start];drawHeat();
+  $('hsub').textContent=M.since?`From ${fmt(M.all.length)} plays Spinlog saved since ${fdate(M.since)} · ${rangeLabel()}`:sample?'From the sample history':'From your history files · '+rangeLabel();
+  heatArgs=[end,start,M.all||recs];drawHeat();
 }
 
 const hs=$('heat');let heatArgs=null;
 function drawHeat(){
-  if(!heatArgs||!hs.clientWidth)return;const [end,start]=heatArgs;
+  if(!heatArgs||!hs.clientWidth)return;const [end,start,data]=heatArgs;
   const W=hs.clientWidth,Hh=hs.clientHeight,left=34,topm=20;
   const weeks=W<520?22:53,cell=Math.min((W-left)/weeks,(Hh-topm)/7),gap=Math.max(1.5,cell*.18);
-  const daily=new Map();recs.forEach(x=>{const k=dkey(x.t);daily.set(k,(daily.get(k)||0)+x.ms)});
+  const daily=new Map();data.forEach(x=>{const k=dkey(x.t);daily.set(k,(daily.get(k)||0)+x.ms)});
   const vals=[...daily.values()].sort((a,b)=>a-b),q=p=>vals[Math.floor(vals.length*p)]||1,q1=q(.33),q2=q(.66),q3=q(.9);
   const e=new Date(end);e.setHours(0,0,0,0);const s0=+e-((weeks-1)*7+e.getDay())*DAY;
   let out='',lastM=-1,lastX=-99;
