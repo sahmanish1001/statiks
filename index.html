@@ -203,6 +203,40 @@ h2{font-size:21px}
 footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 }
 [hidden]{display:none!important}
+html.nosplash main,html.nosplash .bar{animation:none!important}
+.profbtn{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:800 17px Figtree,sans-serif;overflow:hidden;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
+#acct{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.profbtn img,.pf-av img{width:100%;height:100%;object-fit:cover}
+.profbtn:hover{box-shadow:0 0 0 2px #fff}
+.pfsheet{width:min(100%,560px)}
+.pf{padding:20px 22px 26px}
+.pf-tabs{display:flex;gap:6px;margin:0 52px 20px 0}
+.pf-tabs button{all:unset;cursor:pointer;padding:9px 16px;border-radius:999px;font-weight:700;font-size:14px;color:var(--mute);background:var(--card);border:1px solid var(--edge)}
+.pf-tabs button[aria-selected=true]{background:var(--ink);color:#0b0b10}
+.pf-head,.pf-about,.pf-dev{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.pf-av{width:72px;height:72px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 40%,#0b0b10));font-weight:900;font-size:30px;box-shadow:0 10px 30px -8px color-mix(in srgb,var(--acc) 70%,transparent)}
+.pf-av.sm{width:52px;height:52px;font-size:18px}
+.pf-name{font-size:24px;margin:0 0 2px;letter-spacing:-.02em}
+.pf-head .note,.pf-about .note{margin:0}
+.pf-sec{border-top:1px solid var(--edge);padding:16px 0}
+.pf-sec.first{border-top:0;padding-top:4px}
+.pf-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--mute);margin:0 0 10px;font-weight:700}
+.pf-sec p{margin:0 0 8px}
+.pf-sec .note{margin:2px 0 0}
+.pf-row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pf-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pf-stats div{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px}
+.pf-stats b{display:block;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-stats span{font-size:12px;color:var(--mute)}
+.pf-dev b{display:block}
+.pf-dev a{color:var(--acc);font-weight:600;word-break:break-all}
+.pf .pills{display:flex;width:100%;box-sizing:border-box}
+.pf .pills button{flex:1;text-align:center}
+.tog{all:unset;cursor:pointer;width:50px;height:30px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;transition:background .2s;flex:none}
+.tog i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.tog[aria-checked=true]{background:var(--acc)}
+.tog[aria-checked=true] i{transform:translateX(20px)}
+@media(max-width:640px){.pf{padding:18px 16px 22px}.pf-tabs button{flex:1;text-align:center;padding:9px 6px}.right .profbtn{width:36px;height:36px;font-size:15px}}
 .krow{display:flex;align-items:center;gap:10px}
 .krow .kick{margin:0}
 .tsbtn{all:unset;cursor:pointer;font:800 13px Figtree,sans-serif;padding:4px 10px;border-radius:999px;background:var(--card);border:1px solid var(--edge);color:var(--mute)}
@@ -432,6 +466,7 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
     <div class="sp-tag">your music, counted</div>
   </div>
 </div>
+<script>try{if(localStorage.getItem('statiks_splash')=='off'){document.getElementById('splash').remove();document.documentElement.classList.add('nosplash')}}catch(e){}</script>
 <div class="glow" id="glow"></div>
 
 <header class="bar"><div class="wrap">
@@ -533,6 +568,9 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
       <div class="mact"><button class="btn" id="mshare" hidden>Share</button><a class="btn" id="mdl" download="spinlog.png" href="#">Download image</a></div>
     </div>
   </div>
+  <div class="modal sheetwrap" id="prefs" hidden role="dialog" aria-modal="true" aria-label="Profile and settings">
+    <div class="sheet pfsheet"><button class="x sx" id="pfClose" aria-label="Close">✕</button><div class="pf" id="pfBody"></div></div>
+  </div>
   <footer class="wrap"><b>spinlog</b> · your music, counted. Your data stays in your browser.</footer>
 </main>
 
@@ -625,7 +663,7 @@ function fileModel(){
   else{const g=new Map();Object.values(live).forEach(d=>(d.ta.items||[]).forEach((a,i)=>(a.genres||[]).forEach(n=>g.set(n,(g.get(n)||0)+(50-i)))));genres=[...g]}
   const top=arts[0],share=top?Math.round(top.ms/tot*100):0;
   return{
-    lede:`In the ${rangeLabel()} you played <b>${fmt(hrs(tot))} hours</b> of music. <b>${esc(top?top.x.artist:'—')}</b> took ${share}% of it.`,
+    lede:`${uname()?`Hi ${esc(uname().split(' ')[0])}. `:''}In the ${rangeLabel()} you played <b>${fmt(hrs(tot))} hours</b> of music. <b>${esc(top?top.x.artist:'—')}</b> took ${share}% of it.`,
     stats:[[fmt(tot/6e4),'minutes listened'],[fmt(P.length),'plays'],[fmt(arts.length),'artists'],[fmt(trs.length),'different tracks'],[Math.round(R.filter(x=>x.skip).length/Math.max(R.length,1)*100)+'%','skip rate']],
     artists,tracks,albums,recent,genres,R,start,end,
     asub:`Ranked by plays · ${rangeLabel()}`,tsub:`Ranked by plays · ${rangeLabel()}`,lsub:'Ranked by plays',rsub:sample?'From the sample history':'From your history files'
@@ -653,7 +691,7 @@ function liveModel(d){
   const mins=Math.round((d.rp.items||[]).reduce((a,x)=>a+x.track.duration_ms,0)/6e4);
   const G=[...g].sort((a,b)=>b[1]-a[1]);
   return{
-    lede:`Hi ${esc(liveMe&&liveMe.display_name||'there')}. These are your top picks for the ${term()=='long_term'?'last year':rangeLabel()}, live from Spotify. Spinlog has been counting your plays on this device since <b>${esc(since)}</b>. Open it at least once a day so none are missed.`,
+    lede:`Hi ${esc(uname()||'there')}. These are your top picks for the ${term()=='long_term'?'last year':rangeLabel()}, live from Spotify. Spinlog has been counting your plays on this device since <b>${esc(since)}</b>. Open it at least once a day so none are missed.`,
     stats:[[fmt(inR.length),'plays counted'],[hh(lms),'listened (counted)'],[fmt(new Set(inR.map(p=>p.id)).size),'different tracks'],[G[0]?G[0][0]:'—','top genre'],[fmt(liveMe&&liveMe.followers?liveMe.followers.total:0),'followers']],
     artists,tracks,albums,recent,genres:G,...liveHabits(),
     asub:'From Spotify · '+(term()=='long_term'?'last year':rangeLabel()),tsub:'Order from Spotify · plays counted by Spinlog',lsub:'Albums behind your top tracks',rsub:'Your last 50 plays on Spotify'
@@ -780,14 +818,14 @@ async function api(path){
 function drawAcct(){
   const a=$('acct');
   if(connected()){
-    a.innerHTML=`<button class="btn ghost" id="lout">${liveMe&&liveMe.images&&liveMe.images[0]?`<img src="${esc(liveMe.images[0].url)}" alt="" style="width:22px;height:22px;border-radius:50%">`:''}Disconnect</button>`;$('lout').onclick=logout;
+    a.innerHTML=`<button class="profbtn" id="profBtn" aria-label="Profile and settings">${avatarHTML()}</button>`;$('profBtn').onclick=()=>openPrefs('profile');
     lb.innerHTML=`<p>Connected${liveMe?` as <b>${esc(liveMe.display_name||liveMe.id)}</b>`:''}. Your top lists come straight from Spotify and follow the range buttons at the top.</p>
       <p>Plays saved on this device: <b>${fmt(playLog().length)}</b>${playLog().length?` since ${esc(new Date(playLog()[0].t).toLocaleDateString())}`:''}. Spinlog saves your last 50 plays every time you open it (and every 5 minutes while it's open), so your counts grow day by day.</p>
       <div class="right"><button class="btn ghost" id="lout2">Disconnect</button><button class="btn ghost" id="lclr">Clear saved plays</button></div>`;$('lout2').onclick=logout;
     $('lclr').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){ls.set('log',null);drawAcct();render()}else{b.dataset.sure=1;b.textContent='Tap again to clear'}};
     return;
   }
-  a.innerHTML='<button class="btn" id="lin">Connect Spotify</button>';$('lin').onclick=login;
+  a.innerHTML=`<button class="btn" id="lin">Connect Spotify</button><button class="profbtn" id="profBtn" aria-label="Profile and settings">${avatarHTML()}</button>`;$('lin').onclick=login;$('profBtn').onclick=()=>openPrefs('profile');
   if(!clientId()){
     lb.innerHTML=`<p>One-time setup: create an app at <b>developer.spotify.com/dashboard</b> with this Redirect URI: <code>${esc(REDIRECT)}</code>. Then paste its <b>Client ID</b> (not the Client secret).</p>
       <form id="cidf" class="ctl"><input class="inp" id="cid" placeholder="Client ID" autocomplete="off" spellcheck="false" required><button class="btn">Save</button></form>`;
@@ -864,7 +902,7 @@ async function drawCard(){
   const P=80,period=M.R?rangeLabel():(term()=='long_term'?'last year':rangeLabel());
   x.textBaseline='alphabetic';x.textAlign='left';
   logo(x,P,P,64,acc);x.fillStyle='#fff';x.font='900 46px Figtree,Arial';x.fillText('spin',P+84,P+48);const sw=x.measureText('spin').width;x.fillStyle=acc;x.fillText('log',P+84+sw,P+48);
-  x.fillStyle='rgba(255,255,255,.7)';x.font='600 34px Figtree,Arial';x.textAlign='right';x.fillText(`My ${period}`,W-P,P+46);x.textAlign='left';
+  x.fillStyle='rgba(255,255,255,.7)';x.font='600 34px Figtree,Arial';x.textAlign='right';x.fillText(`${uname()?uname().split(' ')[0].slice(0,14)+'’s':'My'} ${period}`,W-P,P+46);x.textAlign='left';
   const story=cardFmt=='story';
   if(story){
     const S=560,X=(W-S)/2,Y=230;x.save();x.shadowColor=acc;x.shadowBlur=90;rr(x,X,Y,S,S,40);x.fillStyle='#000';x.fill();x.restore();art(x,hero,T[0]?T[0].name:'',X,Y,S,0,T[0]&&T[0].img);
@@ -911,7 +949,7 @@ $('mshare').onclick=async()=>{try{await navigator.share({files:[new File([cardBl
 
 // opening logo animation: fade out once it has played (and never block the page for long)
 {const sp=$('splash'),bye=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),900)};
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)sp.remove();else{setTimeout(bye,3000);sp.addEventListener('click',bye)}}
+ if(!sp);else if(matchMedia('(prefers-reduced-motion: reduce)').matches)sp.remove();else{setTimeout(bye,3000);sp.addEventListener('click',bye)}}
 // top tracks layout switch (saved on this device)
 {const g=$('tgrid'),sw=$('tview'),set=v=>{g.dataset.v=v;sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==v))};
  let v=null;try{v=localStorage.getItem('statiks_tview')}catch(e){}
@@ -1159,7 +1197,7 @@ function buildStory(){
   const bg=(img)=>img?`<div class="st-bg" style="background-image:url('${esc(img).replace(/'/g,'%27')}')"></div>`:'';
   const S=[];
   S.push(`<div class="st-s st-intro">${bg(T[0]&&T[0].img)}<svg class="st-logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="var(--acc)"/><g fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"><path pathLength="1" class="st-draw" d="M32 9 A23 23 0 1 1 9.9 38.4"/><path pathLength="1" class="st-draw d2" d="M32 16 A16 16 0 1 1 16.1 33.9" opacity=".85"/><path pathLength="1" class="st-draw d3" d="M32 23 A9 9 0 0 1 40.6 34.6" opacity=".7"/></g><circle cx="32" cy="32" r="3.4" fill="#fff"/></svg>
-    <p class="st-k a1">${liveMe&&liveMe.display_name?esc(liveMe.display_name.split(' ')[0])+', this is':'This is'}</p><h2 class="st-h a2">${title}</h2><p class="st-p a3">Tap to see your story</p></div>`);
+    <p class="st-k a1">${uname()?esc(uname().split(' ')[0])+', this is':'This is'}</p><h2 class="st-h a2">${title}</h2><p class="st-p a3">Tap to see your story</p></div>`);
   if(P.length)S.push(`<div class="st-s st-mins"><p class="st-k a1">You listened for</p><div class="st-big a2" data-count="${mins}">0</div><p class="st-h2 a3">minutes</p>
     <p class="st-p a4">That's ${(mins/60).toFixed(mins<600?1:0)} hours across <b>${fmt(P.length)} plays</b>, ${fmt(songs)} songs and ${fmt(arts)} artists.</p></div>`);
   if(A)S.push(`<div class="st-s st-art">${bg(A.img)}<p class="st-k a1">Your top artist</p><img class="st-round a2" src="${esc(A.img)}" alt=""><h2 class="st-h a3">${esc(A.name)}</h2>
@@ -1191,6 +1229,66 @@ $('wrapBtn').onclick=openStory;
 $('stClose').onclick=e=>{e.stopPropagation();closeStory()};
 $('story').addEventListener('click',e=>{if(e.target.closest('button,a'))return;const r=$('story').getBoundingClientRect();(e.clientX-r.left<r.width*.33)?stShow(stI-1):stShow(stI+1)});
 addEventListener('keydown',e=>{if($('story').hidden)return;if(e.key=='Escape')closeStory();if(e.key=='ArrowRight')stShow(stI+1);if(e.key=='ArrowLeft')stShow(stI-1)});
+
+// ---------- profile, settings & about ----------
+function uname(){return(ls.get('name')||'').trim()||(liveMe&&liveMe.display_name)||''}
+function avatarHTML(){const img=liveMe&&liveMe.images&&liveMe.images[0];const n=uname();
+  return img?`<img src="${esc(img.url)}" alt="">`:n?esc(n.charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24" width="55%" height="55%" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.6 4.3-7 8.5-7s7.7 2.4 8.5 7z"/></svg>'}
+let pfTab='profile';
+function openPrefs(tab){if(tab)pfTab=tab;drawPrefs();$('prefs').hidden=false;document.body.style.overflow='hidden'}
+function closePrefs(){$('prefs').hidden=true;document.body.style.overflow=''}
+function pills(name,opts,cur){return`<div class="pills" data-pf="${name}" role="group">${opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v==cur}">${l}</button>`).join('')}</div>`}
+function drawPrefs(){
+  const tabs=[['profile','Profile'],['settings','Settings'],['about','About']];
+  let body='';
+  if(pfTab=='profile'){
+    const n=playLog().length,since=n?new Date(playLog()[0].t).toLocaleDateString():'';
+    body=`<div class="pf-head"><div class="pf-av">${avatarHTML()}</div><div><h2 class="pf-name">${esc(uname()||'Your profile')}</h2><p class="note">${connected()?`Spotify: <b>${esc(liveMe?liveMe.display_name||liveMe.id:'connected')}</b>`:'Not connected to Spotify'}</p></div></div>
+    <div class="pf-sec"><h3>Display name</h3><form class="ctl" id="pfNameF"><input class="inp" id="pfName" maxlength="30" placeholder="${esc(liveMe&&liveMe.display_name||'Your name')}" value="${esc(ls.get('name')||'')}" autocomplete="off"><button class="btn">Save</button></form><p class="note" style="margin-top:8px">Used in your greeting, Wrapped story and share cards.</p></div>
+    <div class="pf-sec"><h3>Spotify</h3><div class="pf-row"><span>${connected()?'Connected':'Not connected'}</span>${connected()?'<button class="btn ghost" id="pfOut">Disconnect</button>':'<button class="btn" id="pfIn">Connect Spotify</button>'}</div></div>
+    <div class="pf-sec"><h3>Your data</h3><div class="pf-stats"><div><b>${fmt(n)}</b><span>plays saved</span></div><div><b>${since?esc(since):'—'}</b><span>counting since</span></div><div><b>${sample?'Sample':fmt(recs.length)}</b><span>${sample?'history data':'history plays'}</span></div></div>
+      <div class="pf-row" style="margin-top:14px"><span class="note">Add your Spotify data export for full history.</span><label class="btn ghost" for="file">Load history files</label></div></div>`;
+  }else if(pfTab=='settings'){
+    const ts=ls.get('title')||'bold',tv=$('tgrid').dataset.v,rg=ls.get('range')||'365';
+    body=`<div class="pf-sec first"><h3>Title style</h3>${pills('title',[['bold','Bold'],['serif','Elegant'],['neon','Neon']],ts)}</div>
+    <div class="pf-sec"><h3>Top tracks layout</h3>${pills('tview',[['cards','Cards'],['list','List'],['grid','Grid']],tv)}</div>
+    <div class="pf-sec"><h3>Default time range</h3>${pills('range',[['28','4 weeks'],['182','6 months'],['365','Year'],['0','All time']],rg)}</div>
+    <div class="pf-sec"><div class="pf-row"><div><b>Opening animation</b><p class="note">The spinning logo when Spinlog opens</p></div><button class="tog" id="pfSplash" role="switch" aria-checked="${ls.get('splash')!='off'}"><i></i></button></div></div>
+    <div class="pf-sec"><h3>Data &amp; account</h3><div class="right"><button class="btn ghost" id="pfClr">Clear saved plays</button><button class="btn ghost" id="pfCid">Change Spotify Client ID</button><button class="btn ghost" id="pfReset">Reset settings</button></div></div>`;
+  }else{
+    body=`<div class="pf-about"><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="var(--acc)"/><g fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"><path d="M32 9 A23 23 0 1 1 9.9 38.4"/><path d="M32 16 A16 16 0 1 1 16.1 33.9" opacity=".85"/><path d="M32 23 A9 9 0 0 1 40.6 34.6" opacity=".7"/></g><circle cx="32" cy="32" r="3.4" fill="#fff"/></svg>
+      <div><h2 class="pf-name">spin<b style="color:var(--acc)">log</b></h2><p class="note">Your music, counted · Version 1.0 · December 2026</p></div></div>
+    <div class="pf-sec first"><p>Spinlog turns your Spotify listening into stats you can explore: top artists, tracks and albums, play counts, listening habits, your mood and vibe, a listening personality, a Wrapped story and share cards.</p>
+      <p class="note">Private by design: everything stays in your browser. There is no server, and your data is never uploaded.</p></div>
+    <div class="pf-sec"><h3>Developer</h3><div class="pf-dev"><div class="pf-av sm">MK</div><div><b>Developed by Manish Kumar Sah</b><a href="mailto:sah.manish8685@gmail.com">sah.manish8685@gmail.com</a></div></div>
+      <div class="right" style="margin-top:14px"><a class="btn" href="mailto:sah.manish8685@gmail.com?subject=Spinlog">Email the developer</a><a class="btn ghost" href="https://github.com/sahmanish1001/statiks" target="_blank" rel="noopener">Source on GitHub</a></div></div>
+    <p class="note" style="margin:6px 0 0">Spinlog is not affiliated with Spotify. Spotify is a trademark of Spotify AB.</p>`;
+  }
+  $('pfBody').innerHTML=`<div class="pf-tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="${k==pfTab}">${l}</button>`).join('')}</div>${body}`;
+  wirePrefs();
+}
+function wirePrefs(){
+  const b=$('pfBody');
+  b.querySelectorAll('[data-t]').forEach(t=>t.onclick=()=>{pfTab=t.dataset.t;drawPrefs()});
+  const nf=$('pfNameF');if(nf)nf.onsubmit=e=>{e.preventDefault();ls.set('name',$('pfName').value.trim()||null);drawAcct();render();drawPrefs()};
+  if($('pfOut'))$('pfOut').onclick=()=>{logout();drawPrefs()};
+  if($('pfIn'))$('pfIn').onclick=()=>{if(clientId())login();else{closePrefs();$('setup').scrollIntoView({behavior:'smooth'})}};
+  b.querySelectorAll('[data-pf]').forEach(g=>g.onclick=e=>{const btn=e.target.closest('button');if(!btn)return;const v=btn.dataset.v,k=g.dataset.pf;
+    g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===btn));
+    if(k=='title')$('tsPop').querySelector(`[data-ts="${v}"]`).click();
+    else if(k=='tview')$('tview').querySelector(`[data-v="${v}"]`).click();
+    else if(k=='range'){ls.set('range',v);$('range').querySelector(`[data-r="${v}"]`).click()}});
+  const sp=$('pfSplash');if(sp)sp.onclick=()=>{const on=sp.getAttribute('aria-checked')!='true';sp.setAttribute('aria-checked',on);ls.set('splash',on?null:'off')};
+  const clr=$('pfClr');if(clr)clr.onclick=()=>{if(clr.dataset.sure){ls.set('log',null);drawAcct();render();clr.textContent='Cleared';clr.disabled=true}else{clr.dataset.sure=1;clr.textContent='Tap again to clear'}};
+  if($('pfCid'))$('pfCid').onclick=()=>{logout();ls.set('cid',null);drawAcct();closePrefs();$('setup').scrollIntoView({behavior:'smooth'})};
+  const rs=$('pfReset');if(rs)rs.onclick=()=>{if(rs.dataset.sure){['title','tview','range','splash','name'].forEach(k=>ls.set(k,null));location.reload()}else{rs.dataset.sure=1;rs.textContent='Tap again to reset'}};
+}
+$('pfClose').onclick=closePrefs;
+$('prefs').addEventListener('click',e=>{if(e.target===$('prefs'))closePrefs()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('prefs').hidden)closePrefs()});
+document.body.append($('prefs'));
+// default time range saved in settings
+{const r=ls.get('range');if(r!=null&&$('range').querySelector(`[data-r="${r}"]`)){range=+r;$('range').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==r))}}
 
 // ---------- render ----------
 function render(){
