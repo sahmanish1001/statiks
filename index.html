@@ -206,6 +206,19 @@ h2{font-size:21px}
 footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 }
 [hidden]{display:none!important}
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+.fgi{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 14px 10px 10px;border-radius:16px;background:var(--card);border:1px solid var(--edge);cursor:pointer;transition:background .2s,transform .2s}
+.fgi:hover{background:rgba(255,255,255,.09);transform:translateY(-2px)}
+.fgi img{width:64px;height:64px;border-radius:10px;object-fit:cover;filter:saturate(.75)}
+.fgi:hover img{filter:none}
+.fgi .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fgt{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent);padding:2px 8px;border-radius:999px}
+.fgn{text-align:right;font-size:12px;color:var(--mute);line-height:1.25}
+.fgn b{display:block;font-size:20px;font-weight:900;color:var(--ink)}
+.fgn small{display:block;font-size:11px;margin-top:3px;white-space:nowrap}
+.fg:not(.all) .fgi:nth-child(n+7){display:none}
+.fgmore{width:100%;justify-content:center;margin-top:10px}
+@media(max-width:640px){.fg{grid-template-columns:1fr;gap:8px}.fgi{grid-template-columns:56px minmax(0,1fr) auto;gap:12px}.fgi img{width:56px;height:56px}}
 html.standalone .bar{top:0;padding-top:env(safe-area-inset-top,0px)}
 .inst{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:7;max-width:480px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px;border-radius:22px;background:rgba(28,28,36,.92);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 44px rgba(0,0,0,.6);transform:translateY(150%);transition:transform .45s cubic-bezier(.2,.85,.25,1)}
 .inst.on{transform:none}
@@ -591,6 +604,12 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
       <div class="per"><div class="card ptype" id="vmain"></div><div class="card" id="vtime"></div></div>
     </section>
 
+    <section id="fgS" hidden>
+      <div class="sh"><div><h2>Forgotten favourites</h2><p id="fgsub"></p></div><div class="right"><span class="note" id="fgmsg"></span><button class="btn ghost" id="fgpl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h7M18 14v7M14.5 17.5h7"/></svg>Save as playlist</button></div></div>
+      <div class="fg" id="fglist"></div>
+      <button class="btn ghost fgmore" id="fgmore" hidden>Show all</button>
+    </section>
+
     <section id="perS">
       <div class="sh"><div><h2>Your listening personality</h2><p id="psub"></p></div></div>
       <div class="per">
@@ -685,6 +704,7 @@ function makeSample(){
   const pick=()=>{let x=r()*W;for(const a of A){if((x-=a[2])<0)return a}return A[0]};
   const hours=[0,0,0,0,0,0,1,4,6,4,2,2,4,3,2,2,3,4,5,6,7,8,6,3],HW=hours.reduce((a,b)=>a+b,0);
   const end=new Date();end.setHours(0,0,0,0);const out=[];
+  const FADE={'Paper Lanterns':150,'Glass Garden':110,'Coin Return':200,'Prayer Flags':95,'Wildfire':130,'Velvet Debt':170};
   for(let d=420;d>=0;d--){
     const day=new Date(end-d*DAY),wd=day.getDay();
     let n=Math.round((wd==0||wd==6?30:20)*(.4+r()*1.2)*(1+.35*Math.sin(d/58)));
@@ -692,6 +712,7 @@ function makeSample(){
     for(let i=0;i<n;i++){
       let x=r()*HW,h=0;while((x-=hours[h])>=0)h++;
       const a=pick(),alb=a[1][Math.floor(r()*a[1].length)];
+      if(d<(FADE[alb]||0))continue;
       const skip=r()<.14,ms=skip?5e3+r()*2e4:12e4+r()*12e4;
       out.push({t:+day+h*36e5+r()*36e5,ms,artist:a[0],track:alb+' '+['I','II','III','IV'][Math.floor(r()*4)],album:alb,skip});
     }
@@ -703,7 +724,7 @@ function makeSample(){
 function parse(arr){
   return arr.map(o=>{
     if(o.ts!==undefined){const a=o.master_metadata_album_artist_name;if(!a)return null;
-      return{t:Date.parse(o.ts),ms:+o.ms_played||0,artist:a,track:o.master_metadata_track_name||'Unknown',album:o.master_metadata_album_album_name||'',skip:o.skipped===true||(+o.ms_played<3e4)}}
+      return{t:Date.parse(o.ts),ms:+o.ms_played||0,artist:a,track:o.master_metadata_track_name||'Unknown',album:o.master_metadata_album_album_name||'',id:(o.spotify_track_uri||'').split(':')[2]||undefined,skip:o.skipped===true||(+o.ms_played<3e4)}}
     if(o.endTime!==undefined&&o.artistName){const ms=+o.msPlayed||0;
       return{t:Date.parse(o.endTime.replace(' ','T')),ms,artist:o.artistName,track:o.trackName||'Unknown',album:'',skip:ms<3e4}}
     return null}).filter(x=>x&&!isNaN(x.t));
@@ -799,6 +820,7 @@ function paint(M){
   $('hplay').href=t?spUrl(t):'#';$('hplay').hidden=!t;
   personality();
   vibe(M);
+  forgot(M);
   $('stats').innerHTML=M.stats.map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   $('asub').textContent=M.asub;$('tsub').textContent=M.tsub;$('lsub').textContent=M.lsub;$('rsub').textContent=M.rsub;
   $('arow').innerHTML=M.artists.map((a,i)=>`<div class="art" data-open="artists:${i}" tabindex="0" role="button"><img src="${esc(a.img)}" alt="" loading="lazy"><div class="nm"><span class="rk">${i+1}</span> ${esc(a.name)}</div><div class="sub">${esc(a.sub)}</div></div>`).join('')||'<p class="note">Not enough listening yet.</p>';
@@ -1440,6 +1462,56 @@ $('iosClose').onclick=()=>$('iosInst').hidden=true;
 $('iosInst').addEventListener('click',e=>{if(e.target.id=='iosInst')$('iosInst').hidden=true});
 document.body.append($('iosInst'));
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+// ---------- forgotten favourites: songs you loved but haven't played in a while ----------
+const mname=t=>new Date(t).toLocaleDateString(undefined,{month:'short',year:'numeric'});
+const sinceTxt=ms=>{const d=Math.round(ms/DAY);return d<60?d+' days':d<365?Math.round(d/30.4)+' months':(d/365).toFixed(d<730?1:0).replace(/\.0$/,'')+(d<548?' year':' years')};
+function forgot(M){
+  const sec=$('fgS'),R=activeRecs().filter(x=>x.ms>=3e4);M.forgot=[];
+  const end=R.length?R[R.length-1].t:0,span=R.length?end-R[0].t:0;
+  if(span<45*DAY){
+    sec.hidden=!(sample&&connected());if(sec.hidden)return;
+    $('fgsub').textContent='Songs you loved but haven’t played in a while';
+    $('fglist').innerHTML=`<p class="note" style="margin:0">Spinlog needs about two months of saved plays to find these (it has ${Math.max(0,Math.round(span/DAY))} days so far). Load your Spotify history files to see them now.</p>`;
+    $('fgpl').hidden=$('fgmore').hidden=true;return}
+  const gap=Math.min(120,Math.max(30,span/DAY/5))*DAY,cut=end-gap,G=new Map();
+  R.forEach(x=>{const k=norm(x.track)+'\u0000'+norm(x.artist);let g=G.get(k);if(!g)G.set(k,g={x,n:0,last:0,mo:new Map()});
+    g.n++;g.last=Math.max(g.last,x.t);if(x.id)g.id=x.id;if(x.img)g.img=x.img;const mk=new Date(x.t).getFullYear()*12+new Date(x.t).getMonth();g.mo.set(mk,(g.mo.get(mk)||0)+1)});
+  const all=[...G.values()],ns=all.map(g=>g.n).sort((a,b)=>a-b),nmin=Math.max(5,ns[Math.floor(ns.length*.5)]||0);
+  const L=all.filter(g=>g.n>=nmin&&g.last<cut).map(g=>({g,s:g.n*(1+Math.min(end-g.last,365*DAY)/(365*DAY))})).sort((a,b)=>b.s-a.s).slice(0,20).map(({g})=>{
+    const pk=[...g.mo].sort((a,b)=>b[1]-a[1])[0][0],f=findImg('track',g.x.track,g.x.artist);
+    return{kind:'track',name:g.x.track,artist:g.x.artist,artistMain:g.x.artist,album:g.x.album,img:f?f.img:g.img||cover(g.x.album||g.x.track),sid:g.id||(f&&f.sid),extra:f&&f.extra,n:g.n,last:g.last,peak:new Date(Math.floor(pk/12),pk%12,1).getTime(),ago:end-g.last}});
+  sec.hidden=!L.length;if(!L.length)return;M.forgot=L;
+  $('fgsub').textContent=`Songs you loved but haven’t played for over ${sinceTxt(gap)}`;
+  $('fglist').innerHTML=L.map((it,i)=>`<div class="fgi" data-open="forgot:${i}" tabindex="0"><img src="${esc(it.img)}" alt="" loading="lazy"><div style="min-width:0"><div class="nm">${esc(it.name)}</div><div class="sub">${esc(it.artist)}</div><div class="fgt">Loved in ${esc(mname(it.peak))}</div></div><div class="fgn"><b>${fmt(it.n)}</b>plays<small>${sinceTxt(it.ago)} ago</small></div></div>`).join('');
+  $('fgpl').hidden=false;$('fgmore').hidden=L.length<=6;$('fglist').classList.remove('all');$('fgmore').textContent='Show all '+L.length;
+}
+async function makePlaylist(body,uris){
+  let p;try{p=await apiSend('POST',`users/${encodeURIComponent(liveMe.id)}/playlists`,body)}catch(e){p=await apiSend('POST','me/playlists',body)}
+  try{await apiSend('POST',`playlists/${p.id}/tracks`,{uris})}catch(e){await apiSend('POST',`playlists/${p.id}/items`,{uris})}
+  return p;
+}
+$('fgmore').onclick=e=>{const l=$('fglist');l.classList.toggle('all');e.currentTarget.textContent=l.classList.contains('all')?'Show less':'Show all '+((lastM&&lastM.forgot)||[]).length};
+$('fgpl').onclick=async()=>{
+  const b=$('fgpl'),msg=$('fgmsg'),L=(lastM&&lastM.forgot)||[];if(!L.length)return;
+  if(!connected()){msg.textContent='Connect Spotify first.';$('setup').scrollIntoView({behavior:'smooth'});return}
+  if(!(ls.get('scope')||'').includes('playlist-modify-private')){msg.textContent='Spotify needs your OK to make playlists. Taking you there…';setTimeout(login,900);return}
+  b.disabled=true;msg.textContent='Finding your songs on Spotify…';
+  try{
+    if(!liveMe)liveMe=await api('me');
+    const uris=[];for(const it of L){let id=it.sid;
+      if(!id){try{const r=await api(`search?type=track&limit=1&q=${encodeURIComponent(`track:${it.name} artist:${it.artistMain}`)}`);const f=r&&r.tracks&&r.tracks.items[0];if(f)id=f.id}catch(e){}}
+      if(id)uris.push('spotify:track:'+id)}
+    if(!uris.length){msg.textContent='Could not find these songs on Spotify.';return}
+    msg.textContent='Making your playlist…';
+    const day=new Date().toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+    const p=await makePlaylist({name:'Spinlog · Forgotten favourites',description:`${uris.length} songs you loved but stopped playing. Made with Spinlog on ${day}.`,public:false},uris);
+    msg.innerHTML=`Saved. <a href="${esc(p.external_urls.spotify)}" target="_blank" rel="noopener"><b>Open in Spotify</b></a>`;
+  }catch(e){
+    if(e.status==401||e.status==403){ls.set('scope',null);msg.textContent='Spotify needs your OK to make playlists. Tap the button again to reconnect.'}
+    else msg.textContent='Could not make the playlist: '+e.message;
+  }finally{b.disabled=false}
+};
 
 // ---------- render ----------
 function render(){
