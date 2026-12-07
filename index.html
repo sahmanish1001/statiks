@@ -11,6 +11,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Spinlog">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="Spinlog">
 <meta property="og:description" content="Your music, counted. Top artists, tracks and listening habits from Spotify.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -203,6 +206,18 @@ h2{font-size:21px}
 footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 }
 [hidden]{display:none!important}
+html.standalone .bar{top:0;padding-top:env(safe-area-inset-top,0px)}
+.inst{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:7;max-width:480px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px;border-radius:22px;background:rgba(28,28,36,.92);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6);border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 44px rgba(0,0,0,.6);transform:translateY(150%);transition:transform .45s cubic-bezier(.2,.85,.25,1)}
+.inst.on{transform:none}
+.inst img{width:46px;height:46px;border-radius:12px;flex:none}
+.inst .btn{padding:9px 16px;font-size:14px}
+.inst .x{width:34px;height:34px;font-size:13px;flex:none}
+body.hasmini .inst{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+.steps{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:10px}
+.steps li{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px}
+.steps li>span{width:30px;height:30px;border-radius:50%;background:var(--acc);display:grid;place-items:center;font-weight:900;flex:none}
+.steps svg{vertical-align:-5px;color:#4ea1ff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
 button.np{font:inherit;color:inherit;text-align:left;cursor:pointer}
 button.np:hover{border-color:rgba(255,255,255,.25)}
 .mini{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:12px;padding:7px 10px 7px 7px;border-radius:22px;background:rgba(24,24,30,.72);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 44px rgba(0,0,0,.6);cursor:pointer;overflow:hidden;isolation:isolate;animation:miniIn .55s cubic-bezier(.2,.8,.2,1) both;-webkit-tap-highlight-color:transparent;transition:transform .15s}
@@ -516,7 +531,7 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
     <div class="sp-tag">your music, counted</div>
   </div>
 </div>
-<script>try{if(localStorage.getItem('statiks_splash')=='off'){document.getElementById('splash').remove();document.documentElement.classList.add('nosplash')}}catch(e){}</script>
+<script>try{if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)document.documentElement.classList.add('standalone');if(localStorage.getItem('statiks_splash')=='off'){document.getElementById('splash').remove();document.documentElement.classList.add('nosplash')}}catch(e){}</script>
 <div class="glow" id="glow"></div>
 
 <header class="bar"><div class="wrap">
@@ -621,8 +636,17 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
   <div class="modal sheetwrap" id="prefs" hidden role="dialog" aria-modal="true" aria-label="Profile and settings">
     <div class="sheet pfsheet"><button class="x sx" id="pfClose" aria-label="Close">✕</button><div class="pf" id="pfBody"></div></div>
   </div>
+  <div class="modal sheetwrap" id="iosInst" hidden role="dialog" aria-modal="true" aria-label="Install on iPhone">
+    <div class="sheet pfsheet"><button class="x sx" id="iosClose" aria-label="Close">✕</button><div class="pf">
+      <div class="pf-about"><img src="icon-192.png" alt="" width="64" height="64" style="border-radius:15px"><div><h2 class="pf-name">Install Spinlog</h2><p class="note">Three quick steps in Safari</p></div></div>
+      <ol class="steps"><li><span>1</span><div>Tap the <b>Share</b> button <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Share"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> at the bottom of Safari</div></li><li><span>2</span><div>Scroll down and tap <b>Add to Home Screen</b> <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></div></li><li><span>3</span><div>Tap <b>Add</b>. Spinlog is now on your home screen.</div></li></ol>
+      <p class="note">Using Chrome on iPhone? Tap the share button next to the address bar, then Add to Home Screen.</p>
+      <p class="note" style="margin-top:8px">The installed app keeps its own saved plays, separate from the browser, so connect Spotify again inside the app.</p>
+    </div></div>
+  </div>
   <footer class="wrap"><b>spinlog</b> · your music, counted. Your data stays in your browser.</footer>
 </main>
+<div class="inst" id="inst" hidden role="dialog" aria-label="Install Spinlog"><img src="icon-192.png" alt=""><div class="mi-t"><div class="nm">Install Spinlog</div><div class="sub">Use it like an app</div></div><button class="btn" id="instGo">Install</button><button class="x" id="instNo" aria-label="Not now">✕</button></div>
 <div class="mini" id="mini" hidden role="button" tabindex="0" aria-label="Now playing, open player"></div>
 <div class="npsheet" id="npSheet" hidden role="dialog" aria-modal="true" aria-label="Now playing"><div class="nps" id="npBody"></div></div>
 
@@ -1300,7 +1324,7 @@ function drawPrefs(){
     <div class="pf-sec"><h3>Display name</h3><form class="ctl" id="pfNameF"><input class="inp" id="pfName" maxlength="30" placeholder="${esc(liveMe&&liveMe.display_name||'Your name')}" value="${esc(ls.get('name')||'')}" autocomplete="off"><button class="btn">Save</button></form><p class="note" style="margin-top:8px">Used in your greeting, Wrapped story and share cards.</p></div>
     <div class="pf-sec"><h3>Spotify</h3><div class="pf-row"><span>${connected()?'Connected':'Not connected'}</span>${connected()?'<button class="btn ghost" id="pfOut">Disconnect</button>':'<button class="btn" id="pfIn">Connect Spotify</button>'}</div></div>
     <div class="pf-sec"><h3>Your data</h3><div class="pf-stats"><div><b>${fmt(n)}</b><span>plays saved</span></div><div><b>${since?esc(since):'—'}</b><span>counting since</span></div><div><b>${sample?'Sample':fmt(recs.length)}</b><span>${sample?'history data':'history plays'}</span></div></div>
-      <div class="pf-row" style="margin-top:14px"><span class="note">Add your Spotify data export for full history.</span><label class="btn ghost" for="file">Load history files</label></div></div>`;
+      <div class="pf-row" style="margin-top:14px"><span class="note">Add your Spotify data export for full history.</span><label class="btn ghost" for="file">Load history files</label></div></div>${instSection()}`;
   }else if(pfTab=='settings'){
     const ts=ls.get('title')||'bold',tv=$('tgrid').dataset.v,rg=ls.get('range')||'365';
     body=`<div class="pf-sec first"><h3>Title style</h3>${pills('title',[['bold','Bold'],['serif','Elegant'],['neon','Neon']],ts)}</div>
@@ -1331,6 +1355,7 @@ function wirePrefs(){
     if(k=='title')$('tsPop').querySelector(`[data-ts="${v}"]`).click();
     else if(k=='tview')$('tview').querySelector(`[data-v="${v}"]`).click();
     else if(k=='range'){ls.set('range',v);$('range').querySelector(`[data-r="${v}"]`).click()}});
+  if($('pfInst'))$('pfInst').onclick=doInstall;
   const sp=$('pfSplash');if(sp)sp.onclick=()=>{const on=sp.getAttribute('aria-checked')!='true';sp.setAttribute('aria-checked',on);ls.set('splash',on?null:'off')};
   const clr=$('pfClr');if(clr)clr.onclick=()=>{if(clr.dataset.sure){ls.set('log',null);drawAcct();render();clr.textContent='Cleared';clr.disabled=true}else{clr.dataset.sure=1;clr.textContent='Tap again to clear'}};
   if($('pfCid'))$('pfCid').onclick=()=>{logout();ls.set('cid',null);drawAcct();closePrefs();$('setup').scrollIntoView({behavior:'smooth'})};
@@ -1390,6 +1415,31 @@ addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('npSheet').hidden)closeNp(
  s.addEventListener('touchstart',e=>{if(!e.target.closest('.nps'))return;y0=e.touches[0].clientY;dy=0;q.style.transition='none'},{passive:true});
  s.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);q.style.transform=`translateY(${dy}px)`},{passive:true});
  s.addEventListener('touchend',()=>{if(y0==null)return;y0=null;q.style.transition='';q.style.transform='';if(dy>90)closeNp()});}
+
+// ---------- install as an app on the phone home screen ----------
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+let instEvt=null;
+const canInstall=()=>!isStandalone()&&(!!instEvt||isIOS);
+function instSection(){
+  if(isStandalone())return`<div class="pf-sec"><h3>App</h3><div class="pf-row"><span>Spinlog is installed on this device ✓</span></div></div>`;
+  return`<div class="pf-sec"><h3>App</h3><div class="pf-row"><div><b>Install Spinlog</b><p class="note">Opens full screen from your home screen, like a real app</p></div><button class="btn" id="pfInst" ${canInstall()?'':'disabled title="Open this site in Chrome or Safari on your phone to install it"'}>Install</button></div></div>`;
+}
+async function doInstall(){
+  if(instEvt){instEvt.prompt();const r=await instEvt.userChoice.catch(()=>null);instEvt=null;hideInst();if(r&&r.outcome=='accepted')ls.set('inst','done');if(!$('prefs').hidden)drawPrefs();return}
+  if(isIOS){hideInst();if(!$('prefs').hidden)closePrefs();$('iosInst').hidden=false}
+}
+function showInst(){if(!canInstall()||ls.get('inst'))return;$('inst').hidden=false;requestAnimationFrame(()=>$('inst').classList.add('on'))}
+function hideInst(){$('inst').classList.remove('on');setTimeout(()=>$('inst').hidden=true,300)}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;setTimeout(showInst,ls.get('splash')=='off'?1500:4500);if(!$('prefs').hidden)drawPrefs()});
+addEventListener('appinstalled',()=>{ls.set('inst','done');hideInst()});
+if(isIOS&&!isStandalone())setTimeout(showInst,ls.get('splash')=='off'?1500:4500);
+$('instGo').onclick=doInstall;
+$('instNo').onclick=()=>{ls.set('inst','no');hideInst()};
+$('iosClose').onclick=()=>$('iosInst').hidden=true;
+$('iosInst').addEventListener('click',e=>{if(e.target.id=='iosInst')$('iosInst').hidden=true});
+document.body.append($('iosInst'));
+if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 // ---------- render ----------
 function render(){
