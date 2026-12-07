@@ -203,6 +203,44 @@ h2{font-size:21px}
 footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 }
 [hidden]{display:none!important}
+button.np{font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.np:hover{border-color:rgba(255,255,255,.25)}
+.mini{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:18px;background:rgba(30,30,38,.8);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.55);cursor:pointer;overflow:hidden;animation:miniIn .5s cubic-bezier(.2,.8,.2,1) both;-webkit-tap-highlight-color:transparent}
+.mini:active{transform:scale(.98)}
+.mini img{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
+.mi-t{min-width:0;flex:1}
+.mi-t .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mi-p{font-size:12px;color:var(--mute)}
+.mi-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);transition:width 1s linear}
+.eq{display:inline-flex;gap:3px;align-items:flex-end;height:18px;flex:none}
+.eq i{width:4px;height:40%;background:var(--acc);border-radius:2px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+.eq.sm{height:11px;gap:2px;vertical-align:-1px;margin-right:4px}.eq.sm i{width:3px}
+@keyframes eq{0%,100%{height:30%}50%{height:100%}}
+@keyframes miniIn{from{opacity:0;transform:translateY(30px)}}
+.npsheet{position:fixed;inset:0;z-index:12;background:rgba(5,5,8,0);transition:background .35s}
+.npsheet.open{background:rgba(5,5,8,.6)}
+.nps{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(100%,520px);box-sizing:border-box;border-radius:28px 28px 0 0;background:#16161d;padding:10px 20px calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(calc(100% + 40px));transition:transform .4s cubic-bezier(.2,.85,.25,1);box-shadow:0 -20px 60px rgba(0,0,0,.5);isolation:isolate;overflow:hidden}
+.npsheet.open .nps{transform:none}
+.nps-bg{position:absolute;inset:-60px;z-index:-1;background-size:cover;background-position:center;filter:blur(45px) saturate(1.5);opacity:.5}
+.nps-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,22,29,.2),#16161d 80%)}
+.grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.4);margin:0 auto 18px}
+.x.nps-x{position:absolute;right:14px;top:14px;width:34px;height:34px;font-size:14px;background:rgba(0,0,0,.35)}
+.nps-top{display:flex;gap:16px;align-items:center;padding-right:30px}
+.nps-art{width:min(34vw,140px);aspect-ratio:1;border-radius:14px;object-fit:cover;box-shadow:0 16px 40px rgba(0,0,0,.55);flex:none;transition:transform .4s}
+.nps-art.off{transform:scale(.9)}
+.nps-top h2{font-size:22px;margin:4px 0 4px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+.nps-prog{margin:22px 0 16px}
+.nps-prog>i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+.nps-prog b{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width 1s linear}
+.nps-time{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
+.sgrid.nps-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.nps-stats b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nps-stats span{font-size:12px}
+.nps-btns{display:flex;gap:10px;margin-top:16px}
+.nps-btns .btn{flex:1;justify-content:center}
+@media(min-width:641px){.mini{display:none!important}.nps{bottom:24px;border-radius:28px}}
+@media(max-width:640px){body.hasmini main{padding-bottom:80px}}
 html.nosplash main,html.nosplash .bar{animation:none!important}
 .profbtn{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:800 17px Figtree,sans-serif;overflow:hidden;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
 #acct{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
@@ -573,6 +611,8 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
   </div>
   <footer class="wrap"><b>spinlog</b> · your music, counted. Your data stays in your browser.</footer>
 </main>
+<div class="mini" id="mini" hidden role="button" tabindex="0" aria-label="Now playing, open player"></div>
+<div class="npsheet" id="npSheet" hidden role="dialog" aria-modal="true" aria-label="Now playing"><div class="nps" id="npBody"></div></div>
 
 <script>
 {
@@ -806,7 +846,7 @@ async function access(){
   if(ls.get('rt')){try{await token({grant_type:'refresh_token',refresh_token:ls.get('rt')});return ls.get('at')}catch(e){logout()}}
   return null;
 }
-function logout(){['at','rt','exp','ver'].forEach(k=>ls.set(k,null));for(const k in live)delete live[k];liveMe=liveNp=null;$('np').innerHTML='';drawAcct();render()}
+function logout(){['at','rt','exp','ver'].forEach(k=>ls.set(k,null));for(const k in live)delete live[k];liveMe=liveNp=null;drawNp();drawAcct();render()}
 async function api(path){
   const t=await access();if(!t)throw new Error('Not connected');
   const r=await fetch('https://api.spotify.com/v1/'+path,{headers:{Authorization:'Bearer '+t}});
@@ -841,14 +881,15 @@ async function loadLive(){
   const k=term();if(live[k])return render();
   try{
     const [me,ta,tt,rp,np]=await Promise.all([liveMe?liveMe:api('me'),api('me/top/artists?limit=50&time_range='+k),api('me/top/tracks?limit=50&time_range='+k),api('me/player/recently-played?limit=50'),api('me/player/currently-playing').catch(()=>null)]);
-    liveMe=me;live[k]={ta,tt,rp};liveNp=np;savePlays(rp);mergeLog();
+    liveMe=me;live[k]={ta,tt,rp};liveNp=np;npAt=Date.now();savePlays(rp);mergeLog();
     drawAcct();drawNp();render();
   }catch(e){if(sample)$('htitle').textContent='Couldn’t load Spotify';drawAcct();lb.insertAdjacentHTML('afterbegin',`<p class="err">${esc(e.message)}</p>`)}
 }
 function drawNp(){
-  const n=liveNp;if(!n||!n.item){$('np').innerHTML='';return}
+  const n=liveNp;if(!n||!n.item){$('np').innerHTML='';drawMini();return}
   const im=n.item.album&&n.item.album.images;
-  $('np').innerHTML=`<div class="np" title="${n.is_playing?'Playing now':'Paused'}">${im&&im.length?`<img src="${esc(im[im.length-1].url)}" alt="" style="${n.is_playing?'':'animation:none'}">`:''}<div style="min-width:0"><div class="nm">${esc(n.item.name)}</div><div class="sub">${n.is_playing?'Playing now':'Paused'} · ${esc(n.item.artists[0].name)}</div></div></div>`;
+  $('np').innerHTML=`<button class="np" title="Open player">${im&&im.length?`<img src="${esc(im[im.length-1].url)}" alt="" style="${n.is_playing?'':'animation:none'}">`:''}<div style="min-width:0"><div class="nm">${esc(n.item.name)}</div><div class="sub">${n.is_playing?'Playing now':'Paused'} · ${esc(n.item.artists[0].name)}</div></div></button>`;
+  drawMini();
 }
 
 // ---------- play log: saves your last 50 plays on every visit, so counts grow over time ----------
@@ -1289,6 +1330,52 @@ addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('prefs').hidden)closePrefs
 document.body.append($('prefs'));
 // default time range saved in settings
 {const r=ls.get('range');if(r!=null&&$('range').querySelector(`[data-r="${r}"]`)){range=+r;$('range').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==r))}}
+
+// ---------- now playing: mini player on phones + half-screen sheet ----------
+let npAt=Date.now();
+function npInfo(){const n=liveNp;if(!n||!n.item)return null;const it=n.item,im=it.album&&it.album.images||[];
+  return{n:it.name,a:(it.artists||[]).map(a=>a.name).join(', '),a0:it.artists&&it.artists[0]?it.artists[0].name:'',al:it.album?it.album.name:'',big:im[0]?im[0].url:'',sm:im.length?im[im.length-1].url:'',d:it.duration_ms||0,p:n.progress_ms||0,on:!!n.is_playing,id:it.id,url:it.external_urls&&it.external_urls.spotify||('https://open.spotify.com/track/'+it.id)}}
+const npProg=i=>Math.min(i.d,i.p+(i.on?Date.now()-npAt:0));
+const mmss=ms=>Math.floor(ms/6e4)+':'+String(Math.floor(ms/1e3)%60).padStart(2,'0');
+function drawMini(){const i=npInfo(),m=$('mini');
+  if(!i){m.hidden=true;document.body.classList.remove('hasmini');if(!$('npSheet').hidden)closeNp();return}
+  m.hidden=false;document.body.classList.add('hasmini');
+  m.innerHTML=`<img src="${esc(i.sm||cover(i.n))}" alt=""><div class="mi-t"><div class="nm">${esc(i.n)}</div><div class="sub">${esc(i.a)}</div></div>${i.on?'<span class="eq" aria-label="Playing"><i></i><i></i><i></i></span>':'<span class="mi-p">Paused</span>'}<i class="mi-bar"></i>`;
+  if(!$('npSheet').hidden)fillNp();npTick()}
+function fillNp(){const i=npInfo();if(!i)return;
+  const a0=norm(i.a0),mine=activeRecs().filter(x=>x.ms>=3e4&&norm(x.track)==norm(i.n)&&norm(x.artist).startsWith(a0));
+  const rk=lastM&&lastM.tracks?lastM.tracks.findIndex(t=>norm(t.name)==norm(i.n))+1:0;
+  $('npBody').innerHTML=`<div class="nps-bg" style="background-image:url('${esc(i.big).replace(/'/g,'%27')}')"></div>
+    <div class="grab" aria-hidden="true"></div><button class="x nps-x" id="npX" aria-label="Close">✕</button>
+    <div class="nps-top"><img class="nps-art${i.on?'':' off'}" src="${esc(i.big||cover(i.n))}" alt=""><div style="min-width:0">
+      <div class="kick" style="margin:0">${i.on?'<span class="eq sm"><i></i><i></i><i></i></span> Playing now':'Paused'}</div>
+      <h2>${esc(i.n)}</h2><button class="linkish" id="npArtist">${esc(i.a)}</button><div class="sub" style="margin-top:4px">${esc(i.al)}</div></div></div>
+    <div class="nps-prog"><i><b id="npBar"></b></i><div class="nps-time"><span id="npCur">0:00</span><span id="npLeft"></span></div></div>
+    <div class="sgrid nps-stats"><div><b>${fmt(mine.length)}</b><span>your plays</span></div><div><b>${rk?'#'+rk:'—'}</b><span>your rank</span></div><div><b>${mine.length?ago(mine[mine.length-1].t):'First time'}</b><span>last played</span></div></div>
+    <div class="nps-btns"><a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Open in Spotify</a><button class="btn ghost" id="npMore">Song details</button></div>`;
+  $('npX').onclick=closeNp;
+  $('npMore').onclick=()=>{closeNp();openDetail(findImg('track',i.n,i.a0)||{kind:'track',name:i.n,artist:i.a,artistMain:i.a0,img:i.big||cover(i.n),sid:i.id})};
+  $('npArtist').onclick=()=>{closeNp();openDetail(findImg('artist',i.a0,'')||{kind:'artist',name:i.a0,img:i.big||cover(i.a0,1)})};
+  npTick()}
+function openNp(){if(!npInfo())return;fillNp();const s=$('npSheet');s.hidden=false;document.body.style.overflow='hidden';requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('open')))}
+function closeNp(){const s=$('npSheet');s.classList.remove('open');document.body.style.overflow='';setTimeout(()=>{if(!s.classList.contains('open'))s.hidden=true},350)}
+function npTick(){const i=npInfo();if(!i||!i.d)return;const p=npProg(i),pc=(p/i.d*100).toFixed(2)+'%';
+  const mb=document.querySelector('#mini .mi-bar');if(mb)mb.style.width=pc;
+  if($('npBar')){$('npBar').style.width=pc;$('npCur').textContent=mmss(p);$('npLeft').textContent='-'+mmss(i.d-p)}
+  if(i.on&&p>=i.d&&!npTick.wait){npTick.wait=1;setTimeout(()=>{npTick.wait=0;npPoll()},1500)}}
+async function npPoll(){if(!connected()||document.hidden)return;try{liveNp=await api('me/player/currently-playing');npAt=Date.now();drawNp()}catch(e){}}
+setInterval(npTick,1000);setInterval(npPoll,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)npPoll()});
+$('np').addEventListener('click',openNp);
+$('mini').addEventListener('click',openNp);
+$('mini').addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();openNp()}});
+$('npSheet').addEventListener('click',e=>{if(e.target.id=='npSheet')closeNp()});
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('npSheet').hidden)closeNp()});
+// swipe the sheet down to close, like iOS
+{const s=$('npSheet'),q=$('npBody');let y0=null,dy=0;
+ s.addEventListener('touchstart',e=>{if(!e.target.closest('.nps'))return;y0=e.touches[0].clientY;dy=0;q.style.transition='none'},{passive:true});
+ s.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);q.style.transform=`translateY(${dy}px)`},{passive:true});
+ s.addEventListener('touchend',()=>{if(y0==null)return;y0=null;q.style.transition='';q.style.transform='';if(dy>90)closeNp()});}
 
 // ---------- render ----------
 function render(){
