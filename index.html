@@ -205,41 +205,53 @@ footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 [hidden]{display:none!important}
 button.np{font:inherit;color:inherit;text-align:left;cursor:pointer}
 button.np:hover{border-color:rgba(255,255,255,.25)}
-.mini{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:18px;background:rgba(30,30,38,.8);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.55);cursor:pointer;overflow:hidden;animation:miniIn .5s cubic-bezier(.2,.8,.2,1) both;-webkit-tap-highlight-color:transparent}
-.mini:active{transform:scale(.98)}
-.mini img{width:44px;height:44px;border-radius:10px;object-fit:cover;flex:none}
+.mini{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:12px;padding:7px 10px 7px 7px;border-radius:22px;background:rgba(24,24,30,.72);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);border:1px solid rgba(255,255,255,.14);box-shadow:0 16px 44px rgba(0,0,0,.6);cursor:pointer;overflow:hidden;isolation:isolate;animation:miniIn .55s cubic-bezier(.2,.8,.2,1) both;-webkit-tap-highlight-color:transparent;transition:transform .15s}
+.mini:active{transform:scale(.97)}
+.mi-bg{position:absolute;inset:-30px;z-index:-1;background-size:cover;background-position:center;filter:blur(28px) saturate(1.8);opacity:.55}
+.mi-bg::after{content:"";position:absolute;inset:0;background:rgba(14,14,20,.45)}
+.mini img{width:46px;height:46px;border-radius:14px;object-fit:cover;flex:none;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .mi-t{min-width:0;flex:1}
-.mi-t .nm{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mi-p{font-size:12px;color:var(--mute)}
-.mi-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);transition:width 1s linear}
+.mi-t .nm{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.mi-t .sub{color:rgba(255,255,255,.7)}
+.mi-p{font-size:12px;font-weight:700;color:rgba(255,255,255,.7);padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.1)}
+.mi-up{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);flex:none}
+.mi-bar{position:absolute;left:18px;right:18px;bottom:2px;height:2px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}
+.mi-bar b{display:block;height:100%;width:0;background:#fff;transition:width 1s linear}
+.mini .eq i{background:#fff}
+.npsheet{position:fixed;inset:0;z-index:12;background:rgba(5,5,8,0);transition:background .35s}
+.npsheet.open{background:rgba(5,5,8,.55)}
+.nps{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(100%,480px);box-sizing:border-box;border-radius:32px 32px 0 0;background:#121218;padding:10px 24px calc(20px + env(safe-area-inset-bottom,0px));transform:translateY(calc(100% + 40px));transition:transform .45s cubic-bezier(.2,.85,.25,1);box-shadow:0 -24px 70px rgba(0,0,0,.6);isolation:isolate;overflow:hidden;text-align:center}
+.npsheet.open .nps{transform:none}
+.nps-bg{position:absolute;inset:-80px;z-index:-1;background-size:cover;background-position:center;filter:blur(60px) saturate(2);opacity:.9;transform:scale(1.2)}
+.nps-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,14,.15) 0%,rgba(10,10,14,.45) 55%,rgba(10,10,14,.85) 100%)}
+.nps-hd{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;margin:2px 0 14px}
+.grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.45);margin:0 auto 8px}
+.nps-dn{all:unset;cursor:pointer;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12)}
+.nps-src{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.75);display:flex;gap:6px;justify-content:center;align-items:center}
+.nps-art{display:block;width:min(64vw,270px);aspect-ratio:1;margin:0 auto;border-radius:20px;object-fit:cover;box-shadow:0 26px 60px rgba(0,0,0,.6);transition:transform .5s cubic-bezier(.34,1.4,.64,1),box-shadow .5s}
+.nps-art.off{transform:scale(.82);box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.nps-meta{display:flex;align-items:center;gap:12px;margin:22px 0 0;text-align:left}
+.nps-meta h2{font-size:22px;margin:0;line-height:1.15;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nps-meta .linkish{display:block;max-width:100%;color:rgba(255,255,255,.72);font-size:17px;font-weight:600;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.nps-sp{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#fff;color:#0b0b10;flex:none;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .15s}
+.nps-sp:active{transform:scale(.92)}
+.nps-prog{margin:18px 0 0}
+.nps-prog>i{display:block;height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+.nps-prog b{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width 1s linear}
+.nps-time{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:rgba(255,255,255,.65);margin-top:7px;font-variant-numeric:tabular-nums}
+.nps-chips{display:flex;gap:8px;margin-top:16px}
+.nps-chips div{flex:1;min-width:0;padding:10px 6px;border-radius:16px;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.nps-chips b{display:block;font-size:17px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nps-chips span{font-size:11px;font-weight:600;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.06em}
+.nps-more{all:unset;cursor:pointer;display:block;margin:14px auto 0;padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;color:#fff;background:rgba(255,255,255,.12)}
+@media(max-height:700px){.nps-art{width:min(50vw,200px)}}
+@media(min-width:641px){.mini{display:none!important}.nps{bottom:24px;border-radius:32px}}
 .eq{display:inline-flex;gap:3px;align-items:flex-end;height:18px;flex:none}
 .eq i{width:4px;height:40%;background:var(--acc);border-radius:2px;animation:eq .9s ease-in-out infinite}
 .eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
 .eq.sm{height:11px;gap:2px;vertical-align:-1px;margin-right:4px}.eq.sm i{width:3px}
 @keyframes eq{0%,100%{height:30%}50%{height:100%}}
 @keyframes miniIn{from{opacity:0;transform:translateY(30px)}}
-.npsheet{position:fixed;inset:0;z-index:12;background:rgba(5,5,8,0);transition:background .35s}
-.npsheet.open{background:rgba(5,5,8,.6)}
-.nps{position:absolute;left:0;right:0;bottom:0;margin:0 auto;width:min(100%,520px);box-sizing:border-box;border-radius:28px 28px 0 0;background:#16161d;padding:10px 20px calc(22px + env(safe-area-inset-bottom,0px));transform:translateY(calc(100% + 40px));transition:transform .4s cubic-bezier(.2,.85,.25,1);box-shadow:0 -20px 60px rgba(0,0,0,.5);isolation:isolate;overflow:hidden}
-.npsheet.open .nps{transform:none}
-.nps-bg{position:absolute;inset:-60px;z-index:-1;background-size:cover;background-position:center;filter:blur(45px) saturate(1.5);opacity:.5}
-.nps-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,22,29,.2),#16161d 80%)}
-.grab{width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.4);margin:0 auto 18px}
-.x.nps-x{position:absolute;right:14px;top:14px;width:34px;height:34px;font-size:14px;background:rgba(0,0,0,.35)}
-.nps-top{display:flex;gap:16px;align-items:center;padding-right:30px}
-.nps-art{width:min(34vw,140px);aspect-ratio:1;border-radius:14px;object-fit:cover;box-shadow:0 16px 40px rgba(0,0,0,.55);flex:none;transition:transform .4s}
-.nps-art.off{transform:scale(.9)}
-.nps-top h2{font-size:22px;margin:4px 0 4px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
-.nps-prog{margin:22px 0 16px}
-.nps-prog>i{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
-.nps-prog b{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width 1s linear}
-.nps-time{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:6px;font-variant-numeric:tabular-nums}
-.sgrid.nps-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-.nps-stats b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nps-stats span{font-size:12px}
-.nps-btns{display:flex;gap:10px;margin-top:16px}
-.nps-btns .btn{flex:1;justify-content:center}
-@media(min-width:641px){.mini{display:none!important}.nps{bottom:24px;border-radius:28px}}
 @media(max-width:640px){body.hasmini main{padding-bottom:80px}}
 html.nosplash main,html.nosplash .bar{animation:none!important}
 .profbtn{all:unset;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font:800 17px Figtree,sans-serif;overflow:hidden;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
@@ -1075,7 +1087,7 @@ function openDetail(it){
   const mine=R.filter(x=>A?norm(x.artist)==norm(it.name):Tk?norm(x.track)==norm(it.name)&&norm(x.artist)==am:norm(x.album)==norm(it.name)&&norm(x.artist)==am);
   const P=mine.filter(x=>x.ms>=3e4),allP=R.filter(x=>x.ms>=3e4).length,ms=mine.reduce((a,x)=>a+x.ms,0);
   const label=A?'Artist':Tk?'Song':'Album';
-  let html=`<div class="shead"><div class="sbg" style="background-image:url('${esc(it.img).replace(/'/g,'%27')}')"></div><img src="${esc(it.img)}" alt="" class="${A?'round':''}" id="simg"><div><div class="kick" style="margin:0">${label}</div><h2>${esc(it.name)}</h2>${!A&&it.artistMain?`<button class="linkish" id="toArtist">${esc(it.artist||it.artistMain)}</button>`:''}
+  let html=`<div class="shead"><div class="sbg" style="background-image:url('${esc(String(it.img).replace(/'/g,'%27'))}')"></div><img src="${esc(it.img)}" alt="" class="${A?'round':''}" id="simg"><div><div class="kick" style="margin:0">${label}</div><h2>${esc(it.name)}</h2>${!A&&it.artistMain?`<button class="linkish" id="toArtist">${esc(it.artist||it.artistMain)}</button>`:''}
     <div class="hbtns"><a class="btn" href="${esc(spUrl(it))}" target="_blank" rel="noopener" id="sopen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Open in Spotify</a></div></div></div><div class="sb"><div id="semb"></div>`;
   if(P.length){
     const cnt=new Map();R.forEach(x=>{if(x.ms<3e4)return;const k=A?x.artist:Tk?x.track+'\u0000'+x.artist:x.album+'\u0000'+x.artist;cnt.set(k,(cnt.get(k)||0)+1)});
@@ -1235,7 +1247,7 @@ function buildStory(){
   const A=M.artists[0],T=M.tracks.slice(0,5),pw=periodWord(),title=range==0?'Your music, all time':`Your ${pw} in music`;
   const aPlays=A?P.filter(x=>norm(x.artist)==norm(A.name)).length:0;
   const H=Array(24).fill(0);P.forEach(x=>H[new Date(x.t).getHours()]++);const ph=H.indexOf(Math.max(...H));
-  const bg=(img)=>img?`<div class="st-bg" style="background-image:url('${esc(img).replace(/'/g,'%27')}')"></div>`:'';
+  const bg=(img)=>img?`<div class="st-bg" style="background-image:url('${esc(String(img).replace(/'/g,'%27'))}')"></div>`:'';
   const S=[];
   S.push(`<div class="st-s st-intro">${bg(T[0]&&T[0].img)}<svg class="st-logo" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="var(--acc)"/><g fill="none" stroke="#fff" stroke-width="4.6" stroke-linecap="round"><path pathLength="1" class="st-draw" d="M32 9 A23 23 0 1 1 9.9 38.4"/><path pathLength="1" class="st-draw d2" d="M32 16 A16 16 0 1 1 16.1 33.9" opacity=".85"/><path pathLength="1" class="st-draw d3" d="M32 23 A9 9 0 0 1 40.6 34.6" opacity=".7"/></g><circle cx="32" cy="32" r="3.4" fill="#fff"/></svg>
     <p class="st-k a1">${uname()?esc(uname().split(' ')[0])+', this is':'This is'}</p><h2 class="st-h a2">${title}</h2><p class="st-p a3">Tap to see your story</p></div>`);
@@ -1340,19 +1352,21 @@ const mmss=ms=>Math.floor(ms/6e4)+':'+String(Math.floor(ms/1e3)%60).padStart(2,'
 function drawMini(){const i=npInfo(),m=$('mini');
   if(!i){m.hidden=true;document.body.classList.remove('hasmini');if(!$('npSheet').hidden)closeNp();return}
   m.hidden=false;document.body.classList.add('hasmini');
-  m.innerHTML=`<img src="${esc(i.sm||cover(i.n))}" alt=""><div class="mi-t"><div class="nm">${esc(i.n)}</div><div class="sub">${esc(i.a)}</div></div>${i.on?'<span class="eq" aria-label="Playing"><i></i><i></i><i></i></span>':'<span class="mi-p">Paused</span>'}<i class="mi-bar"></i>`;
+  m.innerHTML=`<i class="mi-bg" style="background-image:url('${esc(String(i.big||i.sm).replace(/'/g,'%27'))}')"></i><img src="${esc(i.sm||cover(i.n))}" alt=""><div class="mi-t"><div class="nm">${esc(i.n)}</div><div class="sub">${esc(i.a)}</div></div>${i.on?'<span class="eq" aria-label="Playing"><i></i><i></i><i></i></span>':'<span class="mi-p">Paused</span>'}<span class="mi-up" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span><i class="mi-bar"><b></b></i>`;
   if(!$('npSheet').hidden)fillNp();npTick()}
 function fillNp(){const i=npInfo();if(!i)return;
   const a0=norm(i.a0),mine=activeRecs().filter(x=>x.ms>=3e4&&norm(x.track)==norm(i.n)&&norm(x.artist).startsWith(a0));
   const rk=lastM&&lastM.tracks?lastM.tracks.findIndex(t=>norm(t.name)==norm(i.n))+1:0;
-  $('npBody').innerHTML=`<div class="nps-bg" style="background-image:url('${esc(i.big).replace(/'/g,'%27')}')"></div>
-    <div class="grab" aria-hidden="true"></div><button class="x nps-x" id="npX" aria-label="Close">✕</button>
-    <div class="nps-top"><img class="nps-art${i.on?'':' off'}" src="${esc(i.big||cover(i.n))}" alt=""><div style="min-width:0">
-      <div class="kick" style="margin:0">${i.on?'<span class="eq sm"><i></i><i></i><i></i></span> Playing now':'Paused'}</div>
-      <h2>${esc(i.n)}</h2><button class="linkish" id="npArtist">${esc(i.a)}</button><div class="sub" style="margin-top:4px">${esc(i.al)}</div></div></div>
+  $('npBody').innerHTML=`<div class="nps-bg" style="background-image:url('${esc(String(i.big).replace(/'/g,'%27'))}')"></div>
+    <div class="grab" aria-hidden="true"></div>
+    <div class="nps-hd"><button class="nps-dn" id="npX" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="nps-src">${i.on?'<span class="eq sm"><i></i><i></i><i></i></span>Playing on Spotify':'Paused on Spotify'}</div><span></span></div>
+    <img class="nps-art${i.on?'':' off'}" src="${esc(i.big||cover(i.n))}" alt="">
+    <div class="nps-meta"><div style="min-width:0;flex:1"><h2>${esc(i.n)}</h2><button class="linkish" id="npArtist">${esc(i.a)}</button></div>
+      <a class="nps-sp" href="${esc(i.url)}" target="_blank" rel="noopener" aria-label="Open in Spotify"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></a></div>
     <div class="nps-prog"><i><b id="npBar"></b></i><div class="nps-time"><span id="npCur">0:00</span><span id="npLeft"></span></div></div>
-    <div class="sgrid nps-stats"><div><b>${fmt(mine.length)}</b><span>your plays</span></div><div><b>${rk?'#'+rk:'—'}</b><span>your rank</span></div><div><b>${mine.length?ago(mine[mine.length-1].t):'First time'}</b><span>last played</span></div></div>
-    <div class="nps-btns"><a class="btn" href="${esc(i.url)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Open in Spotify</a><button class="btn ghost" id="npMore">Song details</button></div>`;
+    <div class="nps-chips"><div><b>${fmt(mine.length)}</b><span>plays</span></div><div><b>${rk?'#'+rk:'—'}</b><span>your rank</span></div><div><b>${mine.length?ago(mine[mine.length-1].t):'New'}</b><span>last played</span></div></div>
+    <button class="nps-more" id="npMore">Song details ›</button>`;
   $('npX').onclick=closeNp;
   $('npMore').onclick=()=>{closeNp();openDetail(findImg('track',i.n,i.a0)||{kind:'track',name:i.n,artist:i.a,artistMain:i.a0,img:i.big||cover(i.n),sid:i.id})};
   $('npArtist').onclick=()=>{closeNp();openDetail(findImg('artist',i.a0,'')||{kind:'artist',name:i.a0,img:i.big||cover(i.a0,1)})};
@@ -1360,7 +1374,7 @@ function fillNp(){const i=npInfo();if(!i)return;
 function openNp(){if(!npInfo())return;fillNp();const s=$('npSheet');s.hidden=false;document.body.style.overflow='hidden';requestAnimationFrame(()=>requestAnimationFrame(()=>s.classList.add('open')))}
 function closeNp(){const s=$('npSheet');s.classList.remove('open');document.body.style.overflow='';setTimeout(()=>{if(!s.classList.contains('open'))s.hidden=true},350)}
 function npTick(){const i=npInfo();if(!i||!i.d)return;const p=npProg(i),pc=(p/i.d*100).toFixed(2)+'%';
-  const mb=document.querySelector('#mini .mi-bar');if(mb)mb.style.width=pc;
+  const mb=document.querySelector('#mini .mi-bar b');if(mb)mb.style.width=pc;
   if($('npBar')){$('npBar').style.width=pc;$('npCur').textContent=mmss(p);$('npLeft').textContent='-'+mmss(i.d-p)}
   if(i.on&&p>=i.d&&!npTick.wait){npTick.wait=1;setTimeout(()=>{npTick.wait=0;npPoll()},1500)}}
 async function npPoll(){if(!connected()||document.hidden)return;try{liveNp=await api('me/player/currently-playing');npAt=Date.now();drawNp()}catch(e){}}
