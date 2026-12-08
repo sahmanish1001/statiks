@@ -206,6 +206,28 @@ h2{font-size:21px}
 footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 }
 [hidden]{display:none!important}
+.wv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.wvtiles{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.wvt{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px 16px}
+.wvt>span:first-child{display:block;color:var(--mute);font-size:13px;font-weight:600}
+.wvt b{display:block;font:900 30px/1.1 Figtree,sans-serif;margin:6px 0 4px;letter-spacing:-.02em}
+.wvt small{color:var(--dim);font-size:12px}
+.dl{display:inline-block;font:800 12px Figtree,sans-serif;padding:2px 8px;border-radius:99px;margin-right:6px}
+.dl.up{background:rgba(60,214,120,.16);color:#5be08f}.dl.dn{background:rgba(255,90,80,.16);color:#ff7a70}.dl.eq{background:rgba(255,255,255,.08);color:var(--mute)}
+.wvbars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:150px}
+.wvd{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
+.wvd .pr{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.wvd .pr i{width:42%;max-width:16px;border-radius:4px 4px 2px 2px;min-height:2px;background:rgba(255,255,255,.22)}
+.wvd .pr i.c{background:var(--acc)}
+.wvd span{font-size:11px;color:var(--dim);font-weight:700}
+.wvmove{display:grid;gap:8px}
+.wvr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:6px;border-radius:12px;cursor:pointer}
+.wvr:hover{background:rgba(255,255,255,.05)}
+.wvr img{width:40px;height:40px;border-radius:50%;object-fit:cover}
+.wvr .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wvr .sub{color:var(--dim);font-size:12px}
+.wvmove h4{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:6px 0 0}
+@media(max-width:640px){.wv{grid-template-columns:minmax(0,1fr)}.wvtiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wvt b{font-size:26px}}
 .tabbar{display:none}
 @media(max-width:640px){html body.pfopen .tabbar{z-index:12}html body.pfopen #prefs .sheet{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));overflow:auto}html body.pfopen #prefs{padding-bottom:0}}
 @media(max-width:640px){
@@ -628,6 +650,15 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
       <div class="row" id="lrow"></div>
     </section>
 
+    <section id="wvS" hidden data-tab="stats">
+      <div class="sh"><div><h2>This week vs last week</h2><p id="wvsub"></p></div></div>
+      <div class="wv">
+        <div class="wvtiles" id="wvtiles"></div>
+        <div class="card"><h3>Minutes each day</h3><div class="wvbars" id="wvbars"></div><div class="legend"><i style="background:var(--acc)"></i> This week <i style="background:rgba(255,255,255,.22);margin-left:10px"></i> Last week</div></div>
+        <div class="card"><h3>Who moved</h3><div class="wvmove" id="wvmove"></div></div>
+      </div>
+    </section>
+
     <section class="two" data-tab="songs stats">
       <div class="card"><div class="sh"><div><h2>Recently played</h2><p id="rsub"></p></div></div><ol class="recent" id="recent"></ol><button class="btn ghost more" id="rmore">Show all</button></div>
       <div class="card" id="genS"><div class="sh"><div><h2>Your genres</h2><p>Bigger means more of your top artists</p></div></div><div class="chips" id="chips"></div></div>
@@ -886,6 +917,7 @@ function paint(M){
   vibe(M);
   forgot(M);
   onRepeat(M);
+  weekVs(M);
   $('stats').innerHTML=M.stats.map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
   $('asub').textContent=M.asub;$('tsub').textContent=M.tsub;$('lsub').textContent=M.lsub;$('rsub').textContent=M.rsub;
   $('arow').innerHTML=M.artists.map((a,i)=>`<div class="art" data-open="artists:${i}" tabindex="0" role="button"><img src="${esc(a.img)}" alt="" loading="lazy"><div class="nm"><span class="rk">${i+1}</span> ${esc(a.name)}</div><div class="sub">${esc(a.sub)}</div></div>`).join('')||'<p class="note">Not enough listening yet.</p>';
@@ -1620,6 +1652,41 @@ $('rppl').onclick=async()=>{
     else msg.textContent='Could not make the playlist: '+e.message;
   }finally{b.disabled=false}
 };
+
+// ---------- this week vs last week ----------
+function weekVs(M){
+  const sec=$('wvS'),all=activeRecs();M.week=[];
+  if(!all.length){sec.hidden=true;return}
+  // the week ends today, or on the last day in the history files if those are older
+  const last=all[all.length-1].t,endDay=new Date(Math.min(Date.now(),last+DAY)).setHours(0,0,0,0)+DAY,a=endDay-7*DAY,b=a-7*DAY;
+  const W=[[],[]];all.forEach(x=>{if(x.t>=a&&x.t<endDay)W[0].push(x);else if(x.t>=b&&x.t<a)W[1].push(x)});
+  if(W[0].length+W[1].length<5){sec.hidden=true;return}
+  sec.hidden=false;
+  const seenBefore=new Set(all.filter(x=>x.t<a).map(x=>norm(x.track)+'\u0000'+norm(x.artist)));
+  const seenBeforeB=new Set(all.filter(x=>x.t<b).map(x=>norm(x.track)+'\u0000'+norm(x.artist)));
+  const sum=(L,from,seen)=>{const P=L.filter(x=>x.ms>=3e4),fresh=new Set();P.forEach(x=>{const k=norm(x.track)+'\u0000'+norm(x.artist);if(!seen.has(k))fresh.add(k)});
+    return{min:L.reduce((s,x)=>s+x.ms,0)/6e4,plays:P.length,artists:new Set(P.map(x=>norm(x.artist))).size,fresh:fresh.size}};
+  const c=sum(W[0],a,seenBefore),p=sum(W[1],b,seenBeforeB);
+  const dl=(v,o)=>{if(!o)return v?'<span class="dl up">new</span>':'<span class="dl eq">–</span>';const d=Math.round((v-o)/o*100);
+    return d>0?`<span class="dl up">▲ ${d}%</span>`:d<0?`<span class="dl dn">▼ ${-d}%</span>`:'<span class="dl eq">same</span>'};
+  const T=[['Minutes',c.min,p.min],['Plays',c.plays,p.plays],['Artists',c.artists,p.artists],['New songs',c.fresh,p.fresh]];
+  $('wvtiles').innerHTML=T.map(([l,v,o])=>`<div class="wvt"><span>${l}</span><b>${fmt(v)}</b>${dl(v,o)}<small>vs ${fmt(o)}</small></div>`).join('');
+  const f=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+  const more=c.min>=p.min;
+  $('wvsub').textContent=`${f(a)} – ${f(endDay-DAY)} vs ${f(b)} – ${f(a-DAY)} · ${p.min?`you listened ${more?'more':'less'} than last week`:'your first week'}`;
+  // daily minutes, same weekday side by side
+  const dm=(L,s)=>{const d=Array(7).fill(0);L.forEach(x=>{d[Math.floor((x.t-s)/DAY)]+=x.ms/6e4});return d};
+  const dc=dm(W[0],a),dp=dm(W[1],b),mx=Math.max(1,...dc,...dp);
+  $('wvbars').innerHTML=dc.map((v,i)=>`<div class="wvd" title="${Math.round(v)} min vs ${Math.round(dp[i])} min"><div class="pr"><i style="height:${(dp[i]/mx*100).toFixed(1)}%"></i><i class="c" style="height:${(v/mx*100).toFixed(1)}%"></i></div><span>${new Date(a+i*DAY).toLocaleDateString(undefined,{weekday:'short'})}</span></div>`).join('');
+  // artists that rose and cooled
+  const cnt=L=>{const m=new Map();L.forEach(x=>{if(x.ms<3e4)return;const k=norm(x.artist);const o=m.get(k)||{name:x.artist,n:0};o.n++;m.set(k,o)});return m};
+  const mc=cnt(W[0]),mp=cnt(W[1]),keys=new Set([...mc.keys(),...mp.keys()]);
+  const D=[...keys].map(k=>({name:(mc.get(k)||mp.get(k)).name,now:(mc.get(k)||{n:0}).n,was:(mp.get(k)||{n:0}).n})).map(o=>({...o,d:o.now-o.was}));
+  const up=D.filter(o=>o.d>0).sort((x,y)=>y.d-x.d).slice(0,3),dn=D.filter(o=>o.d<0).sort((x,y)=>x.d-y.d).slice(0,3);
+  const item=o=>{const fi=findImg('artist',o.name);const it={kind:'artist',name:o.name,img:fi?fi.img:cover(o.name,true),sid:fi&&fi.sid,extra:fi&&fi.extra,sub:fi&&fi.sub};M.week.push(it);
+    return `<div class="wvr" data-open="week:${M.week.length-1}" tabindex="0" role="button"><img src="${esc(it.img)}" alt="" loading="lazy"><div style="min-width:0"><div class="nm">${esc(o.name)}</div><div class="sub">${o.now} plays this week · ${o.was} last week</div></div>${o.d>0?`<span class="dl up">+${o.d}</span>`:`<span class="dl dn">${o.d}</span>`}</div>`};
+  $('wvmove').innerHTML=(up.length?'<h4>Rising</h4>'+up.map(item).join(''):'')+(dn.length?'<h4>Cooling off</h4>'+dn.map(item).join(''):'')||'<p class="note">Same artists as last week.</p>';
+}
 
 // ---------- bottom tab bar (phones) ----------
 {const bar=$('tabbar'),pill=$('tbPill');let view='home';
