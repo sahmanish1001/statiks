@@ -207,6 +207,7 @@ footer{padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
 }
 [hidden]{display:none!important}
 .tabbar{display:none}
+@media(max-width:640px){html body.pfopen .tabbar{z-index:12}html body.pfopen #prefs .sheet{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px));overflow:auto}html body.pfopen #prefs{padding-bottom:0}}
 @media(max-width:640px){
 .tabbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:8;height:64px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 5px;border-radius:32px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),rgba(22,22,28,.55);backdrop-filter:blur(26px) saturate(1.9);-webkit-backdrop-filter:blur(26px) saturate(1.9);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.04),0 18px 44px rgba(0,0,0,.55);isolation:isolate}
 .tabbar button{all:unset;cursor:pointer;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;color:rgba(255,255,255,.62);font:700 11px Figtree,sans-serif;letter-spacing:.01em;-webkit-tap-highlight-color:transparent;transition:color .25s,transform .15s}
@@ -637,7 +638,7 @@ main,.bar{animation:pageIn .8s cubic-bezier(.2,.8,.2,1) 2.95s both}
       <div class="per"><div class="card ptype" id="vmain"></div><div class="card" id="vtime"></div></div>
     </section>
 
-    <section id="rpS" hidden data-tab="songs">
+    <section id="rpS" hidden data-tab="home">
       <div class="sh"><div><h2>On repeat</h2><p id="rpsub"></p></div><div class="right"><span class="note" id="rpmsg"></span><button class="btn ghost" id="rppl"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h12M4 12h12M4 18h7M18 14v7M14.5 17.5h7"/></svg>Save as playlist</button></div></div>
       <div class="rphero" id="rphero" tabindex="0"></div>
       <div class="fg" id="rplist"></div>
@@ -1398,8 +1399,8 @@ function uname(){return(ls.get('name')||'').trim()||(liveMe&&liveMe.display_name
 function avatarHTML(){const img=liveMe&&liveMe.images&&liveMe.images[0];const n=uname();
   return img?`<img src="${esc(img.url)}" alt="">`:n?esc(n.charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24" width="55%" height="55%" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.8-4.6 4.3-7 8.5-7s7.7 2.4 8.5 7z"/></svg>'}
 let pfTab='profile';
-function openPrefs(tab){if(tab)pfTab=tab;drawPrefs();$('prefs').hidden=false;document.body.style.overflow='hidden'}
-function closePrefs(){$('prefs').hidden=true;document.body.style.overflow=''}
+function openPrefs(tab){if(tab)pfTab=tab;drawPrefs();$('prefs').hidden=false;document.body.classList.add('pfopen');document.body.style.overflow='hidden'}
+function closePrefs(){$('prefs').hidden=true;document.body.classList.remove('pfopen');document.body.style.overflow=''}
 function pills(name,opts,cur){return`<div class="pills" data-pf="${name}" role="group">${opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${v==cur}">${l}</button>`).join('')}</div>`}
 function drawPrefs(){
   const tabs=[['profile','Profile'],['settings','Settings'],['about','About']];
@@ -1627,11 +1628,13 @@ $('rppl').onclick=async()=>{
  const show=v=>{if(v==view){scrollTo({top:0,behavior:'smooth'});return}view=v;document.body.dataset.view=v;mark(v);scrollTo(0,0);
    const w=document.querySelector('main .wrap');w.classList.remove('vfade');void w.offsetWidth;w.classList.add('vfade');};
  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.go;
-   if(k=='profile'){mark('profile');openPrefs('profile');return}show(k)});
+   const pfOpen=!$('prefs').hidden;
+   if(k=='profile'){if(pfOpen){closePrefs();return}mark('profile');openPrefs('profile');return}
+   if(pfOpen){closePrefs();if(k==view){mark(k);return}}show(k)});
  // when the profile panel closes, light the current tab again
  new MutationObserver(()=>{if($('prefs').hidden)mark(view)}).observe($('prefs'),{attributes:true,attributeFilter:['hidden']});
  addEventListener('resize',()=>place(bar.querySelector('[aria-current]')?bar.querySelector('[aria-current]').dataset.go:view));
- document.body.dataset.view='home';requestAnimationFrame(()=>place('home'));setTimeout(()=>place('home'),400);}
+ document.body.dataset.view='home';const cur=()=>{const c=bar.querySelector('[aria-current]');return c?c.dataset.go:view};requestAnimationFrame(()=>place(cur()));setTimeout(()=>place(cur()),400);}
 
 // ---------- render ----------
 function render(){
