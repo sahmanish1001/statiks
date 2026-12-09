@@ -257,7 +257,7 @@ body[data-view=albums] #albS .arrows{display:none}
 .rphero{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px;margin-bottom:10px;border-radius:20px;cursor:pointer;overflow:hidden;isolation:isolate;background:linear-gradient(120deg,color-mix(in srgb,var(--acc) 38%,#121218),#121218 75%);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);transition:transform .2s}
 .rphero:hover{transform:translateY(-2px)}
 .rphero img{width:96px;height:96px;border-radius:14px;object-fit:cover;box-shadow:0 12px 30px rgba(0,0,0,.45)}
-.rphero h3{font-size:24px;margin:4px 0 2px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rphero h3{font-size:24px;margin:4px 0 2px;letter-spacing:-.02em;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rphero p{margin:0;color:var(--mute)}
 .rphero p b{color:var(--ink)}
 .rpx{font-weight:900;font-size:clamp(40px,7vw,64px);letter-spacing:-.04em;color:var(--acc);line-height:1;padding-right:6px}
@@ -269,6 +269,11 @@ body[data-view=albums] #albS .arrows{display:none}
 .fgi:hover img{filter:none}
 .fgi .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fgt{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;color:var(--acc);background:color-mix(in srgb,var(--acc) 15%,transparent);padding:2px 8px;border-radius:999px}
+.rpi img{filter:none}
+.rpi .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25}
+.rpi .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rpn{text-align:center;font-size:11px;font-weight:700;color:var(--mute);line-height:1.2;min-width:52px}
+.rpn b{display:block;font-size:26px;font-weight:900;color:var(--acc);letter-spacing:-.03em;line-height:1}
 .fgn{text-align:right;font-size:12px;color:var(--mute);line-height:1.25}
 .fgn b{display:block;font-size:20px;font-weight:900;color:var(--ink)}
 .fgn small{display:block;font-size:11px;margin-top:3px;white-space:nowrap}
@@ -1625,11 +1630,13 @@ function onRepeat(M){
       const f=findImg('track',g.x.track,g.x.artist);
       return{kind:'track',name:g.x.track,artist:g.x.artist,artistMain:g.x.artist,album:g.x.album,img:f?f.img:g.img||cover(g.x.album||g.x.track),sid:g.id||(f&&f.sid),extra:f&&f.extra,n:g.n,run:g.run,runT:g.runT,day:bd[1],dayT:bd[0]}});
   sec.hidden=!L.length;if(!L.length)return;M.repeat=L;
-  const top=L[0],big=top.run>=2?`<b>${top.run} times in a row</b> on ${esc(dshort(top.runT))}`:`<b>${top.day} times</b> on ${esc(dshort(top.dayT))}`;
+  const top=L[0],tr=top.run>=top.day,big=tr?`<b>${top.run} times in a row</b> on ${esc(dshort(top.runT))}`:`<b>${top.day} times in one day</b> on ${esc(dshort(top.dayT))}`;
   $('rpsub').textContent=`Songs you couldn’t stop playing · ${rangeLabel()}`;
-  $('rphero').innerHTML=`<img src="${esc(top.img)}" alt=""><div style="min-width:0"><div class="kick" style="margin:0">Your biggest repeat</div><h3>${esc(top.name)}</h3><p>${esc(top.artist)} · played ${big}</p></div><span class="rpx">×${top.run>=2?top.run:top.day}</span>`;
+  $('rphero').innerHTML=`<img src="${esc(top.img)}" alt=""><div style="min-width:0"><div class="kick" style="margin:0">Your biggest repeat</div><h3>${esc(top.name)}</h3><p>${esc(top.artist)} · played ${big}</p></div><span class="rpx">×${tr?top.run:top.day}</span>`;
   $('rphero').dataset.open='repeat:0';
-  $('rplist').innerHTML=L.slice(1).map((it,i)=>`<div class="fgi" data-open="repeat:${i+1}" tabindex="0"><img src="${esc(it.img)}" alt="" loading="lazy"><div style="min-width:0"><div class="nm">${esc(it.name)}</div><div class="sub">${esc(it.artist)}</div><div class="fgt">${it.run>=2?`${it.run}× in a row · ${esc(dshort(it.runT))}`:`${it.day}× on ${esc(dshort(it.dayT))}`}</div></div><div class="fgn"><b>${fmt(it.n)}</b>plays<small>most in a day: ${it.day}</small></div></div>`).join('');
+  $('rplist').innerHTML=L.slice(1).map((it,i)=>{const row=it.run>=it.day,x=row?it.run:it.day,when=row?it.runT:it.dayT,
+      bits=[`${fmt(it.n)} play${it.n==1?'':'s'}`,dshort(when)];if(row?it.day>=3:it.run>=2)bits.push(row?`${it.day} in a day`:`${it.run} in a row`);
+      return `<div class="fgi rpi" data-open="repeat:${i+1}" tabindex="0" role="button"><img src="${esc(it.img)}" alt="" loading="lazy"><div style="min-width:0"><div class="nm" title="${esc(it.name)}">${esc(it.name)}</div><div class="sub">${esc(it.artist)}</div><div class="fgt">${esc(bits.join(' · '))}</div></div><div class="rpn"><b>×${x}</b>${row?'in a row':'in a day'}</div></div>`}).join('');
   $('rpmore').hidden=L.length<=7;$('rplist').classList.remove('all');$('rpmore').textContent='Show all '+(L.length-1);
 }
 $('rpmore').onclick=e=>{const l=$('rplist');l.classList.toggle('all');e.currentTarget.textContent=l.classList.contains('all')?'Show less':'Show all '+(((lastM&&lastM.repeat)||[]).length-1)};
